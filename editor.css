@@ -1,0 +1,440 @@
+/* editor card: toolbar, phonetic bar + guide, textarea, line numbers, status bar, focus mode */
+
+.editor-card {
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - 24px),
+    transparent
+  );
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 900px) {
+  .toolbar {
+    -webkit-mask-image: none;
+    mask-image: none;
+    flex-wrap: wrap;
+  }
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.tool-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin: 0 4px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.tool-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tool-btn:active {
+  background: var(--surface-3);
+}
+.tool-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+.tool-btn.danger:hover {
+  color: var(--danger);
+}
+.tool-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.tool-label {
+  display: none;
+}
+@media (min-width: 640px) {
+  .tool-label {
+    display: inline;
+  }
+}
+
+.font-size {
+  min-width: 28px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.icon-shrink {
+  display: none;
+}
+body.focus-mode .icon-expand {
+  display: none;
+}
+body.focus-mode .icon-shrink {
+  display: block;
+}
+
+.phonetic-btn {
+  border-color: var(--border);
+  padding: 0 10px;
+}
+.phonetic-btn .tool-label {
+  display: inline;
+}
+.ph-glyph {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  font-weight: 600;
+}
+.ph-glyph [lang="or"] {
+  font-size: 16px;
+  line-height: 1;
+}
+.ph-a {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ph-switch {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  flex-shrink: 0;
+  transition: background-color var(--dur) var(--ease);
+}
+.ph-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur) var(--ease);
+}
+.phonetic-btn[aria-pressed="true"] {
+  border-color: transparent;
+}
+.phonetic-btn[aria-pressed="true"] .ph-switch {
+  background: var(--accent);
+}
+.phonetic-btn[aria-pressed="true"] .ph-switch::after {
+  transform: translateX(11px);
+}
+.phonetic-btn[aria-pressed="true"] .ph-a {
+  color: inherit;
+}
+
+/* ---------- Phonetic bar & guide ---------- */
+.phonetic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+}
+.ph-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ph-status [lang="or"] {
+  font-size: 15px;
+}
+.ph-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.phonetic-bar code {
+  background: var(--surface);
+}
+.ph-compose {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ph-compose-label {
+  color: var(--text-3);
+}
+.ph-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.ph-scheme select {
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8d93' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 9px center / 14px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ph-guide {
+  padding: 12px 16px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  max-height: 42vh;
+  overflow: auto;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.ph-guide-desc {
+  margin: 0 0 4px;
+}
+.ph-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.ph-guide h4 {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ph-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.ph-cell [lang="or"] {
+  font-size: 18px;
+  color: var(--text);
+  min-width: 38px;
+  white-space: nowrap;
+}
+.ph-romans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ph-romans code {
+  padding: 0 4px;
+}
+.ph-guide-tips {
+  margin: 12px 0 0;
+  line-height: 2;
+}
+.ph-guide-tips [lang="or"] {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.editor-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+#editor {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 220px;
+  height: 32vh;
+  max-height: 60vh;
+  padding: var(--editor-pad-y) var(--editor-pad-x);
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--text);
+  font-family: "JetBrains Mono", Consolas, "SF Mono", "Cascadia Mono",
+    "DejaVu Sans Mono", var(--font-odia);
+  font-size: var(--editor-size);
+  line-height: var(--editor-lh);
+  caret-color: var(--accent);
+}
+#editor::placeholder {
+  color: var(--text-3);
+}
+.editor-card:focus-within {
+  border-color: var(--border-strong);
+}
+
+.gutter {
+  display: none;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  /* grows with the digit count */
+  width: calc(var(--digits, 2) * 0.6em + 1.4em);
+  padding: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-4);
+  font-family: var(--font-ui);
+  font-size: calc(var(--editor-size) * var(--ln-scale));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.editor-wrap.show-lines .gutter {
+  display: block;
+}
+.editor-wrap.show-lines #editor {
+  padding-left: calc(var(--editor-size) * 0.6);
+}
+.gutter-inner {
+  /* absolute, otherwise the gutter can end up taller than the textarea */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0.6em;
+  padding-top: var(--editor-pad-y);
+  will-change: transform;
+}
+.ln {
+  /* one text row tall, JS sets the real height for lines that wrap */
+  line-height: calc(var(--editor-size) * var(--editor-lh));
+  overflow: hidden;
+  transition: color 120ms var(--ease);
+}
+.ln.active {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* invisible copy of the textarea, JS uses it to measure wrapped lines */
+.mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  visibility: hidden;
+  pointer-events: none;
+  height: auto;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.status-bar strong {
+  color: var(--text-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.save-state {
+  margin-left: auto;
+}
+
+body.focus-mode .app-header,
+body.focus-mode .app-footer {
+  display: none;
+}
+body.focus-mode .app-main {
+  max-width: 1280px;
+}
+body.focus-mode #editor {
+  height: 46vh;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --editor-pad-y: 14px;
+    --editor-pad-x: 14px;
+  }
+  .toolbar {
+    padding: 6px;
+  }
+  .tool-btn {
+    height: 40px;
+    min-width: 40px;
+    padding: 0 8px;
+  }
+  #editor {
+    min-height: 160px;
+    height: 26vh;
+  }
+  .status-bar {
+    padding: 7px 14px;
+    gap: 2px 12px;
+    font-size: 12px;
+  }
+  .phonetic-bar {
+    padding: 7px 10px;
+    gap: 6px 10px;
+  }
+  .ph-hint-text {
+    display: none;
+  }
+  .ph-controls {
+    margin-left: 0;
+  }
+}

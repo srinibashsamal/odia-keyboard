@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- dark tile with a thick white ring so it still reads at 16px -->
+  <rect width="64" height="64" rx="16" fill="#1d2430"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="13" fill="none" stroke="#fff" stroke-width="5"/>
+  <!-- bold ଓ; the stroke fattens the glyph a bit more -->
+  <text x="32" y="46" font-size="38" font-weight="700" text-anchor="middle"
+        fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"
+        font-family="'Noto Sans Oriya','Nirmala UI',Kalinga,'Oriya Sangam MN','Lohit Odia',sans-serif">ଓ</text>
+</svg>
