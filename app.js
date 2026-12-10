@@ -75,8 +75,8 @@ function timestamp() {
 
 // header written on top of downloaded .txt files - put your own links here
 const EXPORT_META = {
-  tool: "tool_link", // replace with your tool URL
-  source: "github_link", // replace with your GitHub URL
+  tool: "https://srinibashsamal.github.io/odia-keyboard/",
+  source: "https://github.com/srinibashsamal/odia-keyboard",
 };
 const META_RULE = "=".repeat(46);
 
