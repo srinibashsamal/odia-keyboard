@@ -41,11 +41,11 @@
       })();
     </script>
 
-    <!-- Noto Sans Oriya from Google Fonts. offline it falls back to Anek Odia / Lohit Odia / whatever Odia font the system has -->
+    <!-- JetBrains Mono (UI) + Noto Sans Oriya (Odia text) from Google Fonts. offline they fall back to Consolas / Anek Odia / Lohit Odia / whatever the system has -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
@@ -611,8 +611,13 @@
       <div class="footer-inner">
         <div class="footer-left">
           <span class="footer-brand"
-            ><span class="footer-logo" lang="or" aria-hidden="true">ଓ</span>
-            Odia Keyboard</span
+            ><span
+              class="footer-logo"
+              lang="or"
+              role="img"
+              aria-label="Odia Keyboard"
+              >ଓ</span
+            ></span
           >
           <span class="footer-note"
             >Your text stays in this browser. Nothing is uploaded.</span

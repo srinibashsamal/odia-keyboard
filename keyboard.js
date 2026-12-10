@@ -25,6 +25,7 @@ function makeKey(k, opts = {}) {
   const g = document.createElement("span");
   g.className = "k-glyph";
   g.textContent = k.combining ? DC + k.ch : k.ch;
+  g.textContent = k.combining ? DC + k.ch : k.ch;
   b.appendChild(g);
   if (k.hint && !opts.noHint) {
     const h = document.createElement("span");

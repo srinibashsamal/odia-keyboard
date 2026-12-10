@@ -28,10 +28,7 @@ let fontSize = store.get("font", 22);
 
 function applyFont() {
   fontSize = Math.max(FONT_MIN, Math.min(FONT_MAX, Number(fontSize) || 22));
-  document.documentElement.style.setProperty(
-    "--editor-size",
-    fontSize + "px"
-  );
+  document.documentElement.style.setProperty("--editor-size", fontSize + "px");
   fontOut.textContent = fontSize;
   $('[data-action="fontDown"]').disabled = fontSize <= FONT_MIN;
   $('[data-action="fontUp"]').disabled = fontSize >= FONT_MAX;
@@ -304,10 +301,7 @@ function setFocusMode(on) {
 const mq = window.matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(pref) {
   const dark = pref === "dark" || (pref === "system" && mq.matches);
-  document.documentElement.setAttribute(
-    "data-theme",
-    dark ? "dark" : "light"
-  );
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   $$(".theme-btn").forEach((b) => {
     const on = b.dataset.themeValue === pref;
     b.setAttribute("aria-checked", String(on));
@@ -324,8 +318,7 @@ $(".theme-switch").addEventListener("keydown", (e) => {
   if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
   const btns = $$(".theme-btn");
   const i = btns.findIndex((b) => b.getAttribute("aria-checked") === "true");
-  const n =
-    (i + (e.key === "ArrowRight" ? 1 : -1) + btns.length) % btns.length;
+  const n = (i + (e.key === "ArrowRight" ? 1 : -1) + btns.length) % btns.length;
   e.preventDefault();
   btns[n].click();
   btns[n].focus();

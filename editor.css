@@ -305,7 +305,7 @@ body.focus-mode .icon-shrink {
   color: var(--text);
   font-family: "JetBrains Mono", Consolas, "SF Mono", "Cascadia Mono",
     "DejaVu Sans Mono", var(--font-odia);
-  font-size: var(--editor-size);
+  font-size: calc(var(--editor-size) * var(--editor-zoom));
   line-height: var(--editor-lh);
   caret-color: var(--accent);
 }
@@ -328,7 +328,7 @@ body.focus-mode .icon-shrink {
   background: var(--surface-2);
   color: var(--text-4);
   font-family: var(--font-ui);
-  font-size: calc(var(--editor-size) * var(--ln-scale));
+  font-size: calc(var(--editor-size) * var(--editor-zoom) * var(--ln-scale));
   font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
@@ -338,7 +338,7 @@ body.focus-mode .icon-shrink {
   display: block;
 }
 .editor-wrap.show-lines #editor {
-  padding-left: calc(var(--editor-size) * 0.6);
+  padding-left: calc(var(--editor-size) * var(--editor-zoom) * 0.6);
 }
 .gutter-inner {
   /* absolute, otherwise the gutter can end up taller than the textarea */
@@ -351,7 +351,7 @@ body.focus-mode .icon-shrink {
 }
 .ln {
   /* one text row tall, JS sets the real height for lines that wrap */
-  line-height: calc(var(--editor-size) * var(--editor-lh));
+  line-height: calc(var(--editor-size) * var(--editor-zoom) * var(--editor-lh));
   overflow: hidden;
   transition: color 120ms var(--ease);
 }
@@ -406,35 +406,105 @@ body.focus-mode #editor {
 }
 
 @media (max-width: 600px) {
-  :root {
-    --editor-pad-y: 14px;
-    --editor-pad-x: 14px;
-  }
   .toolbar {
-    padding: 6px;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 4px 6px;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .tool-group {
+    gap: 0;
+  }
+  .tool-sep {
+    display: none;
   }
   .tool-btn {
-    height: 40px;
-    min-width: 40px;
-    padding: 0 8px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 5px;
+    border-radius: 6px;
   }
-  #editor {
-    min-height: 160px;
-    height: 26vh;
+  .tool-btn .icon {
+    width: 14px;
+    height: 14px;
   }
-  .status-bar {
-    padding: 7px 14px;
-    gap: 2px 12px;
-    font-size: 12px;
+  .phonetic-btn {
+    padding: 0 7px;
+    gap: 4px;
   }
+  .phonetic-btn .tool-label {
+    display: none;
+  }
+  .ph-glyph [lang="or"] {
+    font-size: 13px;
+  }
+  .ph-a {
+    font-size: 10px;
+  }
+  .ph-switch {
+    width: 22px;
+    height: 13px;
+  }
+  .ph-switch::after {
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+  }
+  .phonetic-btn[aria-pressed="true"] .ph-switch::after {
+    transform: translateX(9px);
+  }
+  .font-size {
+    min-width: 20px;
+    font-size: 11px;
+  }
+
+  /* phonetic bar */
   .phonetic-bar {
-    padding: 7px 10px;
-    gap: 6px 10px;
+    padding: 4px 8px;
+    gap: 3px 8px;
+    font-size: 11px;
+  }
+  .ph-status {
+    gap: 6px;
+  }
+  .ph-status [lang="or"] {
+    font-size: 12px;
   }
   .ph-hint-text {
     display: none;
   }
   .ph-controls {
     margin-left: 0;
+    gap: 5px;
+  }
+  .phonetic-bar .chip {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .phonetic-bar .chip .icon {
+    width: 13px;
+    height: 13px;
+  }
+  .ph-scheme select {
+    height: 24px;
+    padding: 0 22px 0 9px;
+    font-size: 11px;
+    background-size: 12px;
+    background-position: right 7px center;
+  }
+
+  #editor {
+    min-height: 96px;
+    height: 16vh;
+  }
+  .status-bar {
+    padding: 4px 10px;
+    gap: 0 10px;
+    font-size: 10.5px;
   }
 }

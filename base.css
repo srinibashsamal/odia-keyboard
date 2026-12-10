@@ -15,6 +15,7 @@
   --dur: 160ms;
 
   --editor-size: 22px;
+  --editor-zoom: 1;
   --editor-lh: 1.75;
   --editor-pad-y: 18px;
   --editor-pad-x: 20px;
@@ -580,44 +581,77 @@ kbd {
 }
 
 @media (max-width: 600px) {
-  .head-link {
-    height: 36px;
-    padding: 0 10px;
-  }
-  .head-link-text,
-  .head-sep {
-    display: none;
-  }
-  .footer-meta {
-    margin-left: 0;
+  :root {
+    --editor-pad-y: 10px;
+    --editor-pad-x: 12px;
+    --editor-lh: 1.55;
+    --editor-zoom: 0.72;
+    --ln-scale: 0.8;
   }
   body {
     font-size: 14px;
   }
+
   .app-header {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .header-inner {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
   }
   .logo {
-    width: 36px;
-    height: 36px;
-    font-size: 21px;
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
     border-radius: 10px;
   }
   .brand-text h1 {
-    font-size: 15px;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .subtitle {
-    font-size: 12px;
+    display: none;
+  }
+  .head-link {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .head-link-text,
+  .head-link-or,
+  .head-sep {
+    display: none;
   }
   .theme-btn {
-    width: 30px;
-    height: 28px;
+    width: 28px;
+    height: 26px;
   }
   .icon-btn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
+
+  .footer-inner {
+    gap: 6px 12px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .footer-meta {
+    margin-left: 0;
+    gap: 0 12px;
+  }
+  .footer-meta li + li::before {
+    display: none;
+  }
+
   .app-main {
     padding-top: 10px;
     gap: 12px;
@@ -625,10 +659,7 @@ kbd {
 }
 
 @media (max-width: 360px) {
-  .subtitle {
-    display: none;
-  }
-  .head-link-or {
+  .brand-text {
     display: none;
   }
 }
