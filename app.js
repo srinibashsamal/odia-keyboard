@@ -414,8 +414,6 @@ setLineNumbers(store.get("lineNumbers", true));
 if (PH) setScheme(store.get("phScheme.v2", "itrans"));
 setPhonetic(store.get("phonetic.v2", true), false);
 
-const yearEl = $("#footerYear");
-if (yearEl) yearEl.textContent = new Date().getFullYear();
 
 editHistory.reset();
 updateStats();

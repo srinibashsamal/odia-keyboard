@@ -35,7 +35,17 @@ function endComposition() {
 
 function updateCompose() {
   if (!phCompose) return;
-  phCompose.textContent = comp && comp.raw ? comp.raw : "—";
+  if (comp && comp.raw) {
+    // show both roman buffer and the live Odia conversion
+    phCompose.innerHTML =
+      '<span class="ph-raw">' +
+      comp.raw +
+      '</span><span class="ph-arrow" aria-hidden="true">→</span><span class="ph-out" lang="or">' +
+      (comp.out || "") +
+      "</span>";
+  } else {
+    phCompose.textContent = "—";
+  }
 }
 
 function phWrite(newOut, from, to, kind) {

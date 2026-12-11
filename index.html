@@ -49,7 +49,11 @@
       rel="stylesheet"
     />
 
-    <link rel="icon" href="assets\favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Odia Keyboard" />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="editor.css" />
     <link rel="stylesheet" href="keyboard.css" />
@@ -624,10 +628,24 @@
           >
         </div>
         <ul class="footer-meta" aria-label="Application information">
-          <li>v1.0</li>
-          <li>Unicode U+0B00-0B7F</li>
-          <li>HTML · CSS · JS</li>
-          <li>© <span id="footerYear">2026</span> Srinibash Samal</li>
+          <li>v2.0</li>
+          <!-- change this date by hand on each release -->
+          <li>Last updated <time datetime="2026-12-10">10 Dec 2026</time></li>
+          <li>Srinibash</li>
+          <li>
+            <a
+              class="footer-gh"
+              href="https://github.com/srinibashsamal/odia-keyboard"
+              target="_blank"
+              rel="noopener"
+              aria-label="Source code on GitHub"
+              title="Source code on GitHub"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 .5C5.73.5.67 5.56.67 11.83c0 5 3.24 9.25 7.74 10.75.57.1.78-.25.78-.55v-1.93c-3.15.69-3.81-1.52-3.81-1.52-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.52-2.51-.29-5.16-1.26-5.16-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.31 3.12 1.16a10.8 10.8 0 0 1 5.68 0c2.17-1.47 3.12-1.16 3.12-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.35-2.65 5.31-5.18 5.59.41.35.77 1.04.77 2.1v3.11c0 .3.21.66.79.55 4.49-1.5 7.73-5.75 7.73-10.75C23.33 5.56 18.27.5 12 .5Z"
+                /></svg
+            ></a>
+          </li>
         </ul>
       </div>
     </footer>
@@ -800,5 +818,13 @@
     <script src="phonetic-mode.js" defer></script>
     <script src="keyboard.js" defer></script>
     <script src="app.js" defer></script>
+    <script>
+      // offline support, fine if it fails
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>

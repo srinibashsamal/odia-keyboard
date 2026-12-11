@@ -164,7 +164,6 @@ body.focus-mode .icon-shrink {
   color: inherit;
 }
 
-/* ---------- Phonetic bar & guide ---------- */
 .phonetic-bar {
   display: flex;
   flex-wrap: wrap;
@@ -202,6 +201,19 @@ body.focus-mode .icon-shrink {
 }
 .ph-compose-label {
   color: var(--text-3);
+}
+.ph-compose .ph-raw {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--text-2);
+}
+.ph-compose .ph-arrow {
+  color: var(--text-3);
+  margin: 0 2px;
+}
+.ph-compose .ph-out {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 1.05em;
 }
 .ph-controls {
   display: flex;
@@ -408,103 +420,155 @@ body.focus-mode #editor {
 @media (max-width: 600px) {
   .toolbar {
     flex-wrap: wrap;
-    gap: 2px 6px;
-    padding: 4px 6px;
+    gap: 4px 4px;
+    padding: 6px 8px;
     overflow: visible;
     -webkit-mask-image: none;
     mask-image: none;
   }
   .tool-group {
-    gap: 0;
+    gap: 2px;
   }
   .tool-sep {
     display: none;
   }
+  /* larger touch targets (~40px) */
   .tool-btn {
-    height: 28px;
-    min-width: 28px;
-    padding: 0 5px;
-    border-radius: 6px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 8px;
+    border-radius: 8px;
   }
   .tool-btn .icon {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
   }
   .phonetic-btn {
-    padding: 0 7px;
-    gap: 4px;
+    padding: 0 10px;
+    gap: 6px;
   }
   .phonetic-btn .tool-label {
     display: none;
   }
   .ph-glyph [lang="or"] {
-    font-size: 13px;
+    font-size: 15px;
   }
   .ph-a {
-    font-size: 10px;
+    font-size: 11px;
   }
   .ph-switch {
-    width: 22px;
-    height: 13px;
+    width: 26px;
+    height: 15px;
   }
   .ph-switch::after {
     top: 2px;
     left: 2px;
-    width: 9px;
-    height: 9px;
+    width: 11px;
+    height: 11px;
   }
   .phonetic-btn[aria-pressed="true"] .ph-switch::after {
-    transform: translateX(9px);
+    transform: translateX(11px);
   }
   .font-size {
-    min-width: 20px;
-    font-size: 11px;
+    min-width: 24px;
+    font-size: 12px;
   }
 
-  /* phonetic bar */
+  /* phonetic bar – stack on narrow screens */
   .phonetic-bar {
-    padding: 4px 8px;
-    gap: 3px 8px;
-    font-size: 11px;
+    padding: 6px 10px;
+    gap: 6px 8px;
+    font-size: 12px;
+    flex-wrap: wrap;
   }
   .ph-status {
     gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .ph-status [lang="or"] {
-    font-size: 12px;
+    font-size: 13px;
   }
   .ph-hint-text {
     display: none;
   }
+  .ph-compose {
+    order: 3;
+    flex: 1 1 100%;
+    padding: 4px 0 0;
+    border-top: 1px dashed var(--border);
+    margin-top: 2px;
+  }
   .ph-controls {
-    margin-left: 0;
-    gap: 5px;
+    margin-left: auto;
+    gap: 6px;
   }
   .phonetic-bar .chip {
-    height: 24px;
-    padding: 0 8px;
-    font-size: 11px;
-    gap: 4px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 5px;
+    border-radius: 8px;
   }
   .phonetic-bar .chip .icon {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
   }
   .ph-scheme select {
-    height: 24px;
-    padding: 0 22px 0 9px;
-    font-size: 11px;
-    background-size: 12px;
-    background-position: right 7px center;
+    height: 36px;
+    padding: 0 26px 0 12px;
+    font-size: 13px;
+    background-size: 14px;
+    background-position: right 8px center;
+    border-radius: 8px;
   }
 
   #editor {
-    min-height: 96px;
-    height: 16vh;
+    min-height: 120px;
+    height: min(28dvh, 220px);
+    max-height: 50dvh;
+    font-size: max(16px, calc(var(--editor-size) * var(--editor-zoom)));
+  }
+  body.focus-mode #editor {
+    height: min(42dvh, 320px);
+  }
+  /* same 16px floor as #editor, so the numbers sit level with the text */
+  .gutter {
+    font-size: calc(max(16px, var(--editor-size) * var(--editor-zoom)) * var(--ln-scale));
+  }
+  .ln {
+    line-height: calc(max(16px, var(--editor-size) * var(--editor-zoom)) * var(--editor-lh));
   }
   .status-bar {
-    padding: 4px 10px;
+    padding: 6px 12px;
     gap: 0 10px;
-    font-size: 10.5px;
+    font-size: 11px;
+  }
+  .status-bar strong {
+    font-size: 12px;
+  }
+  .save-state {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 480px) and (orientation: landscape) {
+  #editor {
+    min-height: 72px;
+    height: min(34dvh, 160px);
+    max-height: 40dvh;
+  }
+  .toolbar {
+    padding: 4px 6px;
+  }
+  .tool-btn {
+    height: 34px;
+    min-width: 34px;
+  }
+  .phonetic-bar {
+    padding: 4px 8px;
+  }
+  .ph-compose {
+    display: none;
   }
 }

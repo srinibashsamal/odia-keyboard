@@ -1,0 +1,20 @@
+{
+  "name": "Odia Keyboard",
+  "short_name": "Odia KB",
+  "description": "Browser-based Odia (ଓଡ଼ିଆ) Unicode virtual keyboard with phonetic Roman-to-Odia mode.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9eaec",
+  "theme_color": "#e9eaec",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

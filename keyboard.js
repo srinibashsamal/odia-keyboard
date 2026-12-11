@@ -25,7 +25,6 @@ function makeKey(k, opts = {}) {
   const g = document.createElement("span");
   g.className = "k-glyph";
   g.textContent = k.combining ? DC + k.ch : k.ch;
-  g.textContent = k.combining ? DC + k.ch : k.ch;
   b.appendChild(g);
   if (k.hint && !opts.noHint) {
     const h = document.createElement("span");
@@ -293,9 +292,21 @@ function renderConjuncts() {
       g.items.forEach((it) => {
         const li = el("li", "conj-item");
         li.lang = "or";
+        const result = el("button", "conj-result");
+        result.type = "button";
+        result.textContent = it.result;
+        result.title = "Insert " + it.result;
+        result.setAttribute("aria-label", "Insert conjunct " + it.result);
+        result.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          insertText(it.result, "type");
+          toast("Inserted " + it.result);
+          // dialog stays open so you can insert a few in a row
+        });
         li.append(
           el("span", "conj-parts", it.parts + " ="),
-          el("span", "conj-result", it.result),
+          result,
           el("span", "conj-examples", it.examples)
         );
         ul.append(li);
