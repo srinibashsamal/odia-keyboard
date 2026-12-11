@@ -1,0 +1,320 @@
+"use strict";
+
+// virtual keyboard: tabs, key rendering, key presses, hide/hints toggles
+// and the conjunct (juktakhyara) reference list
+
+const tabsEl = $("#kbTabs");
+const sectionsEl = $("#kbSections");
+const keyboardCard = $("#keyboardCard");
+const kbToggle = $("#kbToggle");
+const labelsToggle = $("#labelsToggle");
+
+function makeKey(k, opts = {}) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "key" + (k.conj ? " is-conj" : "");
+  b.dataset.insert = k.ch;
+  b.setAttribute("lang", "or");
+  const cps = Array.from(k.ch)
+    .map(
+      (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")
+    )
+    .join(" ");
+  b.setAttribute("aria-label", `${k.name} ${k.ch}`);
+  b.title = `${k.name} · ${cps}`;
+  const g = document.createElement("span");
+  g.className = "k-glyph";
+  g.textContent = k.combining ? DC + k.ch : k.ch;
+  b.appendChild(g);
+  if (k.hint && !opts.noHint) {
+    const h = document.createElement("span");
+    h.className = "k-hint";
+    h.textContent = k.hint;
+    h.setAttribute("lang", "en");
+    b.appendChild(h);
+  }
+  return b;
+}
+
+const keyIndex = new Map();
+GROUPS.forEach((g) =>
+  g.keys.forEach((k) => {
+    if (!keyIndex.has(k.ch)) keyIndex.set(k.ch, k);
+  })
+);
+
+// these three start folded in the All tab
+const COLLAPSIBLE = ["conjuncts", "numbers", "punct"];
+const collapsed = Object.assign(
+  { conjuncts: true, numbers: true, punct: true },
+  store.get("collapsed", {})
+);
+
+function renderSections(tabId) {
+  sectionsEl.textContent = "";
+  const list = tabId === "all" ? GROUPS : GROUPS.filter((g) => g.id === tabId);
+  list.forEach((g) => {
+    const sec = document.createElement("div");
+    sec.className = "kb-section";
+    const h = document.createElement("h3");
+    h.className = "kb-section-title";
+    const grid = document.createElement("div");
+    grid.className = "key-grid" + (g.grid ? " " + g.grid : "");
+    grid.id = "grid-" + g.id;
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", g.title);
+    g.keys.forEach((k) => grid.appendChild(makeKey(k)));
+
+    const or = document.createElement("span");
+    or.setAttribute("lang", "or");
+    or.textContent = g.or;
+
+    if (tabId === "all" && COLLAPSIBLE.includes(g.id)) {
+      // heading doubles as the fold button
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "section-toggle";
+      btn.setAttribute("aria-controls", grid.id);
+      btn.innerHTML = '<svg class="icon chev"><use href="#i-chev" /></svg>';
+      btn.append(g.title + " ", or);
+      const setOpen = (open) => {
+        btn.setAttribute("aria-expanded", String(open));
+        grid.hidden = !open;
+      };
+      setOpen(!collapsed[g.id]);
+      btn.addEventListener("click", () => {
+        collapsed[g.id] = !collapsed[g.id];
+        store.set("collapsed", collapsed);
+        setOpen(!collapsed[g.id]);
+      });
+      h.appendChild(btn);
+    } else {
+      h.append(g.title + " ", or);
+    }
+    sec.append(h, grid);
+    sectionsEl.appendChild(sec);
+  });
+  sectionsEl.setAttribute("aria-labelledby", "tab-" + tabId);
+}
+
+function renderTabs() {
+  const tabs = [
+    { id: "all", title: "All" },
+    ...GROUPS.map((g) => ({ id: g.id, title: g.title })),
+  ];
+  tabs.forEach((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab";
+    b.id = "tab-" + t.id;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-controls", "kbSections");
+    b.dataset.tab = t.id;
+    b.textContent = t.title;
+    tabsEl.appendChild(b);
+  });
+}
+
+function selectTab(id, focus = false) {
+  $$(".tab", tabsEl).forEach((t) => {
+    const on = t.dataset.tab === id;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+    if (on) {
+      // scroll the tab strip only, not the page
+      const l = t.offsetLeft - tabsEl.offsetLeft,
+        r = l + t.offsetWidth;
+      if (l < tabsEl.scrollLeft) tabsEl.scrollLeft = l - 8;
+      else if (r > tabsEl.scrollLeft + tabsEl.clientWidth)
+        tabsEl.scrollLeft = r - tabsEl.clientWidth + 8;
+    }
+  });
+  renderSections(id);
+  store.set("tab", id);
+}
+
+tabsEl.addEventListener("click", (e) => {
+  const t = e.target.closest(".tab");
+  if (t) selectTab(t.dataset.tab);
+});
+tabsEl.addEventListener("keydown", (e) => {
+  const tabs = $$(".tab", tabsEl);
+  const i = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+  let n = -1;
+  if (e.key === "ArrowRight") n = (i + 1) % tabs.length;
+  else if (e.key === "ArrowLeft") n = (i - 1 + tabs.length) % tabs.length;
+  else if (e.key === "Home") n = 0;
+  else if (e.key === "End") n = tabs.length - 1;
+  if (n >= 0) {
+    e.preventDefault();
+    selectTab(tabs[n].dataset.tab, true);
+  }
+});
+
+let pointerType = "mouse";
+
+document.addEventListener("pointerdown", (e) => {
+  const key = e.target.closest(".key");
+  if (!key) return;
+  pointerType = e.pointerType || "mouse";
+  e.preventDefault(); // don't steal focus/selection from the editor
+  key.classList.add("pressed");
+  if (key.dataset.special === "backspace") startRepeat(backspace);
+});
+// some browsers still move focus on mousedown
+document.addEventListener("mousedown", (e) => {
+  if (e.target.closest(".key, .toolbar .tool-btn")) e.preventDefault();
+});
+const release = () => {
+  $$(".key.pressed").forEach((k) => k.classList.remove("pressed"));
+  stopRepeat();
+};
+document.addEventListener("pointerup", release);
+document.addEventListener("pointercancel", release);
+
+document.addEventListener("click", (e) => {
+  const key = e.target.closest(".key");
+  if (!key) return;
+  const viaPointer = e.detail > 0; // detail 0 = Enter/Space press, not a click
+  if (key.dataset.special === "backspace") {
+    if (!viaPointer) backspace();
+  } else if (key.dataset.special === "enter") {
+    insertText("\n", "enter");
+  } else if (key.dataset.insert !== undefined) {
+    insertText(
+      key.dataset.insert,
+      key.dataset.insert === " " ? "space" : "type"
+    );
+  }
+  // mouse: put the caret back in the editor. touch: skip focus or the phone keyboard pops up
+  if (
+    viaPointer &&
+    pointerType === "mouse" &&
+    document.activeElement !== editor
+  ) {
+    editor.focus({ preventScroll: true });
+    editor.setSelectionRange(lastSel.s, lastSel.e);
+  }
+});
+
+let repeatT1, repeatT2;
+function startRepeat(fn) {
+  stopRepeat();
+  fn();
+  repeatT1 = setTimeout(() => {
+    repeatT2 = setInterval(fn, 60);
+  }, 420);
+}
+function stopRepeat() {
+  clearTimeout(repeatT1);
+  clearInterval(repeatT2);
+}
+
+function setKbVisible(on) {
+  keyboardCard.classList.toggle("collapsed", !on);
+  kbToggle.setAttribute("aria-expanded", String(on));
+  $("span", kbToggle).textContent = on ? "Hide" : "Show";
+  kbToggle.dataset.tip = (on ? "Collapse" : "Expand") + " (Alt+K)";
+  store.set("kbVisible", on);
+}
+kbToggle.addEventListener("click", () =>
+  setKbVisible(kbToggle.getAttribute("aria-expanded") !== "true")
+);
+
+function setHints(on) {
+  keyboardCard.classList.toggle("no-hints", !on);
+  labelsToggle.setAttribute("aria-pressed", String(on));
+  store.set("hints", on);
+}
+labelsToggle.addEventListener("click", () =>
+  setHints(labelsToggle.getAttribute("aria-pressed") !== "true")
+);
+
+function parseConjuncts(text) {
+  const groups = [];
+  text.split("\n").forEach((raw) => {
+    const line = raw.trim();
+    if (!line) return;
+    const m = line.match(/^(.+?)\s*=\s*(\S+)\s*—\s*(.*)$/);
+    if (m) {
+      if (!groups.length) groups.push({ name: "", items: [] });
+      groups[groups.length - 1].items.push({
+        parts: m[1].trim(),
+        result: m[2],
+        examples: m[3],
+      });
+    } else {
+      groups.push({ name: line, items: [] });
+    }
+  });
+  return groups;
+}
+
+let conjRendered = false;
+function renderConjuncts() {
+  if (conjRendered) return;
+  conjRendered = true;
+  const root = $("#conjList");
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  // <details> blocks, all closed to begin with
+  const summary = (label, orText, count) => {
+    const s = el("summary");
+    s.innerHTML = '<svg class="icon chev"><use href="#i-chev" /></svg>';
+    s.append(el("span", "conj-sum-title", label));
+    if (orText) {
+      const o = el("span", "conj-sum-or", orText);
+      o.lang = "or";
+      s.append(o);
+    }
+    s.append(el("span", "conj-count", String(count)));
+    return s;
+  };
+  CONJUNCTS.forEach((level) => {
+    const groups = parseConjuncts(level.data);
+    const total = groups.reduce((n, g) => n + g.items.length, 0);
+    const lv = el("details", "conj-level");
+    lv.append(summary(level.title, level.or, total));
+    const body = el("div", "conj-level-body");
+    groups.forEach((g) => {
+      const gd = el("details", "conj-group");
+      const s = summary("", "", g.items.length);
+      const name = el("span", "conj-sum-title", g.name);
+      name.lang = "or";
+      s.replaceChild(name, s.querySelector(".conj-sum-title"));
+      gd.append(s);
+      const ul = el("ul", "conj-items");
+      g.items.forEach((it) => {
+        const li = el("li", "conj-item");
+        li.lang = "or";
+        const result = el("button", "conj-result");
+        result.type = "button";
+        result.textContent = it.result;
+        result.title = "Insert " + it.result;
+        result.setAttribute("aria-label", "Insert conjunct " + it.result);
+        result.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          insertText(it.result, "type");
+          toast("Inserted " + it.result);
+          // dialog stays open so you can insert a few in a row
+        });
+        li.append(
+          el("span", "conj-parts", it.parts + " ="),
+          result,
+          el("span", "conj-examples", it.examples)
+        );
+        ul.append(li);
+      });
+      gd.append(ul);
+      body.append(gd);
+    });
+    lv.append(body);
+    root.append(lv);
+  });
+}

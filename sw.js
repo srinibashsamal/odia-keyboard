@@ -1,19 +1,19 @@
 // caches the app files so it works offline.
 // bump CACHE on every release, otherwise visitors keep the old files
-const CACHE = "odia-keyboard-v2";
+const CACHE = "odia-keyboard-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./base.css",
-  "./editor.css",
-  "./keyboard.css",
-  "./print.css",
-  "./app.js",
-  "./editor.js",
-  "./keyboard.js",
-  "./phonetic.js",
-  "./phonetic-mode.js",
-  "./data.js",
+  "./styles/base.css",
+  "./styles/editor.css",
+  "./styles/keyboard.css",
+  "./styles/print.css",
+  "./scripts/app.js",
+  "./scripts/editor.js",
+  "./scripts/keyboard.js",
+  "./scripts/phonetic.js",
+  "./scripts/phonetic-mode.js",
+  "./scripts/data.js",
   "./manifest.json",
   "./assets/favicon.svg",
 ];

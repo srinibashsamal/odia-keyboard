@@ -43,8 +43,11 @@ No installation or build required.
 | `yaahaa`   | ଯାହା   |
 | `kathaa`   | କଥା    |
 | `oRiaa`    | ଓଡ଼ିଆ  |
+| `aNGgaara` | ଅଙ୍ଗାର |
 | `bhaaShaa` | ଭାଷା   |
 | `swaagat`  | ସ୍ୱାଗତ |
+| `Ajnaa`    | ଆଜ୍ଞା  |
+| `sakaaLa`  | ସକାଳ   |
 
 Toggle phonetic mode with the toolbar button or **Alt + P**.
 
@@ -65,29 +68,31 @@ Toggle phonetic mode with the toolbar button or **Alt + P**.
 ## Project structure
 
 ```
-index.html          Main page
-app.js              Toolbar, theme, import/export, shortcuts
-editor.js           Textarea, undo/redo, line numbers, stats, storage
-keyboard.js         Virtual keyboard rendering + conjunct reference
-phonetic.js         Roman → Odia converter (pure, also works in Node)
-phonetic-mode.js    Phonetic UI integration
-data.js             Character groups + conjunct tables
-base.css / editor.css / keyboard.css / print.css
-assets/             Favicon etc.
-manifest.json       PWA manifest
-sw.js               Service worker (offline cache)
+index.html              Main page
+styles/
+  base.css              Shared tokens, header, footer, dialogs
+  editor.css            Toolbar, phonetic bar, textarea, status
+  keyboard.css          Virtual keyboard + conjunct reference
+  print.css             Print styles
+scripts/
+  app.js                Toolbar, theme, import/export, shortcuts
+  editor.js             Textarea, undo/redo, line numbers, stats, storage
+  keyboard.js           Virtual keyboard rendering + conjunct reference
+  phonetic.js           Roman → Odia converter (pure, also works in Node)
+  phonetic-mode.js      Phonetic UI integration
+  data.js               Character groups + conjunct tables
+assets/                 Favicon etc.
+manifest.json           PWA manifest
+sw.js                   Service worker (offline cache)
 ```
 
-## Local development
+## Why I Built This
 
-```bash
-# any static server works
-npx serve .
-# or
-python -m http.server 8080
-```
+Many people don't have Odia language or keyboard support set up on their devices, which makes typing in Odia difficult, especially on systems where the language isn't readily available. At the same time, not everyone wants to install additional software or configure their entire system just to type in Odia occasionally.
 
-Open http://localhost:8080
+This is what inspired me to build this browser-based Odia keyboard. The idea is simple: make Odia typing accessible to everyone, directly from their browser, without requiring any installation or system-level configuration.
+
+Another important aspect is privacy. The keyboard does not rely on any third-party services or external typing tools. It does not track users or collect, transmit, or store their typing data. Everything happens locally in your browser.
 
 ## License
 
