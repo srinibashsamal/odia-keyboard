@@ -1,4 +1,4 @@
-/* virtual keyboard + the conjunct list that lives in the dialog */
+/* virtual keyboard + the juktakhyara list in the conjunct dialog */
 
 .kb-head {
   display: flex;
@@ -162,7 +162,7 @@
 }
 .key:active,
 .key.pressed {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.97);
   background: var(--accent-soft);
   border-color: var(--accent);
   box-shadow: none;
@@ -336,9 +336,6 @@ button.conj-result:focus-visible {
     padding: 4px 10px;
     font-size: 1.25em;
   }
-}
-
-@media (max-width: 600px) {
   .kb-body {
     padding: 0 6px max(10px, env(safe-area-inset-bottom));
   }
@@ -378,16 +375,12 @@ button.conj-result:focus-visible {
     border-radius: 10px;
     padding: 6px 2px 4px;
   }
-  .key .k-hint {
-    font-size: 9.5px;
-  }
   .action-row {
     grid-template-columns: 1fr 1fr 2.6fr 1fr 1.15fr;
     gap: 6px;
   }
   .key-action {
     font-size: 12px;
-    min-height: 48px;
   }
   .kb-section-title {
     margin: 0 2px 6px;
@@ -531,3 +524,14 @@ button.conj-result:focus-visible {
     overflow-wrap: anywhere;
   }
 }
+
+.tab-arrow:focus-visible,
+.key:focus-visible {
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .tab-arrow {
+    min-height: 44px;
+  }
+}
+

@@ -7,7 +7,10 @@
   .status-bar,
   .keyboard-card,
   .app-footer,
-  .toast {
+  .toast,
+  .intro-hint,
+  .focus-exit,
+  #prefsDialog {
     display: none !important;
   }
   .card {
@@ -17,5 +20,11 @@
   #editor {
     height: auto;
     color: #000;
+  }
+  .split-layout .app-main {
+    display: block !important;
+  }
+  .editor-card {
+    position: static !important;
   }
 }

@@ -1,4 +1,4 @@
-/* editor card: toolbar, phonetic bar + guide, textarea, line numbers, status bar, focus mode */
+/* editor card: toolbar, phonetic bar + guide, textarea + gutter, status bar, focus mode, prefs */
 
 .editor-card {
   overflow: hidden;
@@ -213,7 +213,7 @@ body.focus-mode .icon-shrink {
 .ph-compose .ph-out {
   font-weight: 600;
   color: var(--accent);
-  font-size: 1.05em;
+  font-size: 1.25em;
 }
 .ph-controls {
   display: flex;
@@ -315,9 +315,8 @@ body.focus-mode .icon-shrink {
   resize: vertical;
   background: transparent;
   color: var(--text);
-  font-family: "JetBrains Mono", Consolas, "SF Mono", "Cascadia Mono",
-    "DejaVu Sans Mono", var(--font-odia);
-  font-size: calc(var(--editor-size) * var(--editor-zoom));
+  font-family: var(--font-ui);
+  font-size: var(--editor-size);
   line-height: var(--editor-lh);
   caret-color: var(--accent);
 }
@@ -340,7 +339,7 @@ body.focus-mode .icon-shrink {
   background: var(--surface-2);
   color: var(--text-4);
   font-family: var(--font-ui);
-  font-size: calc(var(--editor-size) * var(--editor-zoom) * var(--ln-scale));
+  font-size: calc(var(--editor-size) * var(--ln-scale));
   font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
@@ -350,7 +349,7 @@ body.focus-mode .icon-shrink {
   display: block;
 }
 .editor-wrap.show-lines #editor {
-  padding-left: calc(var(--editor-size) * var(--editor-zoom) * 0.6);
+  padding-left: calc(var(--editor-size) * 0.6);
 }
 .gutter-inner {
   /* absolute, otherwise the gutter can end up taller than the textarea */
@@ -363,7 +362,7 @@ body.focus-mode .icon-shrink {
 }
 .ln {
   /* one text row tall, JS sets the real height for lines that wrap */
-  line-height: calc(var(--editor-size) * var(--editor-zoom) * var(--editor-lh));
+  line-height: calc(var(--editor-size) * var(--editor-lh));
   overflow: hidden;
   transition: color 120ms var(--ease);
 }
@@ -413,68 +412,19 @@ body.focus-mode .app-footer {
 body.focus-mode .app-main {
   max-width: 1280px;
 }
-body.focus-mode #editor {
-  height: 46vh;
-}
 
 @media (max-width: 600px) {
-  .toolbar {
-    flex-wrap: wrap;
-    gap: 4px 4px;
-    padding: 6px 8px;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .tool-group {
-    gap: 2px;
-  }
-  .tool-sep {
-    display: none;
-  }
-  /* larger touch targets (~40px) */
-  .tool-btn {
-    height: 40px;
-    min-width: 40px;
-    padding: 0 8px;
-    border-radius: 8px;
-  }
-  .tool-btn .icon {
-    width: 18px;
-    height: 18px;
-  }
-  .phonetic-btn {
-    padding: 0 10px;
-    gap: 6px;
-  }
-  .phonetic-btn .tool-label {
-    display: none;
-  }
   .ph-glyph [lang="or"] {
     font-size: 15px;
   }
   .ph-a {
     font-size: 11px;
   }
-  .ph-switch {
-    width: 26px;
-    height: 15px;
-  }
-  .ph-switch::after {
-    top: 2px;
-    left: 2px;
-    width: 11px;
-    height: 11px;
-  }
-  .phonetic-btn[aria-pressed="true"] .ph-switch::after {
-    transform: translateX(11px);
-  }
   .font-size {
     min-width: 24px;
     font-size: 12px;
   }
 
-  /* phonetic bar – stack on narrow screens */
   .phonetic-bar {
     padding: 6px 10px;
     gap: 6px 8px;
@@ -525,22 +475,17 @@ body.focus-mode #editor {
 
   #editor {
     min-height: 120px;
-    height: min(28dvh, 220px);
     max-height: 50dvh;
-    font-size: max(16px, calc(var(--editor-size) * var(--editor-zoom)));
   }
-  body.focus-mode #editor {
-    height: min(42dvh, 320px);
-  }
-  /* same 16px floor as #editor, so the numbers sit level with the text */
+  /* same 14px floor as #editor or the numbers drift off the baseline */
   .gutter {
     font-size: calc(
-      max(16px, var(--editor-size) * var(--editor-zoom)) * var(--ln-scale)
+      max(14px, var(--editor-size)) * var(--ln-scale)
     );
   }
   .ln {
     line-height: calc(
-      max(16px, var(--editor-size) * var(--editor-zoom)) * var(--editor-lh)
+      max(14px, var(--editor-size)) * var(--editor-lh)
     );
   }
   .status-bar {
@@ -562,13 +507,6 @@ body.focus-mode #editor {
     height: min(34dvh, 160px);
     max-height: 40dvh;
   }
-  .toolbar {
-    padding: 4px 6px;
-  }
-  .tool-btn {
-    height: 34px;
-    min-width: 34px;
-  }
   .phonetic-bar {
     padding: 4px 8px;
   }
@@ -582,83 +520,237 @@ body.focus-mode #editor {
   display: none;
 }
 @media (max-width: 700px) {
-  .toolbar {
-    display: block;
-    overflow: visible;
-    mask-image: none;
-    -webkit-mask-image: none;
-    padding: 6px;
-  }
-  .toolbar .tool-sep {
-    display: none;
-  }
-  .mobile-primary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .mobile-primary::-webkit-scrollbar {
-    display: none;
-  }
-  .mobile-primary .tool-btn {
-    flex: 1 0 40px;
-    min-width: 40px;
-    height: 44px;
-    padding: 0 4px;
-    justify-content: center;
-  }
-  .mobile-primary .phonetic-btn {
-    flex: 1 0 58px;
-    gap: 4px;
-  }
-  .mobile-primary .tool-label {
-    display: none;
-  }
-  .mobile-primary .ph-switch {
-    width: 26px;
-  }
-  .mobile-more {
-    border-color: var(--border);
-  }
-  .mobile-more[aria-expanded="true"] {
-    background: var(--accent-soft);
-    color: var(--accent-text);
-  }
-  .toolbar.more-open .mobile-extra {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: center;
-    border-top: 1px solid var(--border);
-    margin-top: 4px;
-    padding-top: 4px;
-  }
-  .mobile-extra .tool-btn {
-    min-width: 40px;
-    height: 44px;
-    justify-content: center;
-  }
-  .ph-compose,
-  #phCompose {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   #editor {
-    font-size: max(16px, var(--editor-size));
+    font-size: max(14px, var(--editor-size));
   }
 }
-@media (max-width: 360px) {
-  .mobile-primary .tool-btn {
-    flex-basis: 36px;
-    min-width: 36px;
+
+/* compact toolbar: app.js toggles .adaptive-compact below ~970px of toolbar width */
+.toolbar.adaptive-compact {
+  display: block;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+  padding: 6px;
+}
+.adaptive-compact .tool-sep {
+  display: none;
+}
+.adaptive-compact .mobile-primary {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.adaptive-compact .mobile-primary::-webkit-scrollbar {
+  display: none;
+}
+.adaptive-compact .mobile-primary .tool-btn {
+  flex: 1 0 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 4px;
+  justify-content: center;
+}
+.adaptive-compact .mobile-primary .phonetic-btn {
+  flex-basis: 62px;
+  gap: 4px;
+}
+.adaptive-compact .mobile-primary .tool-label {
+  display: none;
+}
+.mobile-more {
+  border-color: var(--border);
+}
+.mobile-more[aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.adaptive-compact.more-open .mobile-extra {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 5px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  animation: panel-in 160ms var(--ease);
+}
+.adaptive-compact .mobile-extra .tool-btn {
+  min-width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
-  .mobile-primary .phonetic-btn {
-    flex-basis: 55px;
+}
+.ph-guide:not([hidden]) {
+  animation: panel-in 180ms var(--ease);
+}
+.stats-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+#statsToggle {
+  display: none;
+}
+.save-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.save-state[data-state="saved"] {
+  color: #287344;
+}
+:root[data-theme="dark"] .save-state[data-state="saved"] {
+  color: #94cba5;
+}
+.save-state[data-state="error"] {
+  color: var(--danger);
+  font-weight: 600;
+}
+.save-state[data-state="saving"]::before {
+  animation: save-pulse 700ms alternate infinite;
+}
+@keyframes save-pulse {
+  to {
+    opacity: 0.25;
   }
-  .mobile-primary {
-    gap: 0;
+}
+.prefs-body label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.prefs-body input {
+  accent-color: var(--accent);
+}
+.prefs-body select {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+}
+#prefsReset {
+  margin-top: 14px;
+}
+.focus-exit {
+  display: none;
+}
+.focus-mode .focus-exit {
+  display: inline-flex;
+  margin: 8px;
+}
+body.focus-mode #editor {
+  height: clamp(120px, calc(var(--visible-height, 100dvh) - 230px), 75dvh);
+  max-height: 75dvh;
+}
+.hide-compose .ph-compose {
+  display: none;
+}
+.ph-compose {
+  min-width: 0;
+}
+#phCompose {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.intro-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.intro-hint span {
+  flex: 1;
+}
+.intro-hint .chip {
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  #statsToggle {
+    display: inline-flex;
+    min-height: 36px;
+    height: auto;
+    padding: 6px 8px;
+  }
+  .stats-details {
+    display: none;
+    order: 3;
+    flex: 1 0 100%;
+    padding: 6px 0;
+  }
+  .stats-open .stats-details {
+    display: flex;
+    animation: panel-in 150ms var(--ease);
+  }
+  .save-state {
+    margin-left: auto;
+  }
+  #editor {
+    height: clamp(120px, calc(var(--visible-height, 100dvh) * 0.28), 300px);
+  }
+}
+@media (min-width: 1100px) {
+  .split-layout .app-main {
+    max-width: 1500px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .split-layout #editor {
+    height: 60vh;
+    max-height: 75vh;
+  }
+  .split-layout .editor-card,
+  .split-layout .keyboard-card {
+    min-width: 0;
+  }
+  .split-layout .editor-card {
+    position: sticky;
+    top: 76px;
+  }
+  .split-layout .key-grid.vargas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  /* keyboard scrolls on its own, editor stays pinned */
+  .split-layout .kb-body {
+    max-height: calc(100dvh - 140px);
+    overflow: auto;
+  }
+  .split-layout .action-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--surface);
+    padding-bottom: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .prefs-body select {
+    max-width: 60%;
   }
 }

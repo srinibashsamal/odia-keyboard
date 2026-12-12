@@ -1,6 +1,6 @@
-// caches the app files so it works offline.
+// offline cache for the app shell.
 // bump CACHE on every release, otherwise visitors keep the old files
-const CACHE = "odia-keyboard-v5";
+const CACHE = "odia-keyboard-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -42,22 +42,32 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// stale-while-revalidate, same-origin GETs only (fonts + GitHub API go straight to network)
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin)
+    return;
+
+  const isPage = req.mode === "navigate";
+
+  const fetched = fetch(req).then((res) => {
+    if (res.ok) {
+      const clone = res.clone();
+      caches.open(CACHE).then((cache) => cache.put(req, clone));
+    }
+    return res;
+  });
+  event.waitUntil(fetched.catch(() => {}));
+
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetched = fetch(req)
-        .then((res) => {
-          // refresh the cached copy in the background (own files only)
-          if (res.ok && new URL(req.url).origin === self.location.origin) {
-            const clone = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetched;
-    })
+    caches
+      .match(req, { ignoreSearch: isPage })
+      .then(
+        (cached) =>
+          cached ||
+          fetched.catch(() =>
+            isPage ? caches.match("./index.html") : Response.error()
+          )
+      )
   );
 });

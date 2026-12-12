@@ -15,7 +15,7 @@ let phOn = false;
 let phScheme = "itrans";
 let comp = null; // word being composed: { start, raw, out }
 
-const EXAMPLES = { odia: "yaahaa", itrans: "yaahaa" };
+const EXAMPLES = { odia: "yaahaa", itrans: "kRRiShNa" };
 
 function compValid() {
   if (!comp) return false;
@@ -36,7 +36,7 @@ function endComposition() {
 function updateCompose() {
   if (!phCompose) return;
   if (comp && comp.raw) {
-    // show both roman buffer and the live Odia conversion
+    // raw is TOKEN_CHAR only, so innerHTML is safe here
     phCompose.innerHTML =
       '<span class="ph-raw">' +
       comp.raw +

@@ -9,7 +9,7 @@ const keyboardCard = $("#keyboardCard");
 const kbToggle = $("#kbToggle");
 const labelsToggle = $("#labelsToggle");
 
-function makeKey(k, opts = {}) {
+function makeKey(k) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "key" + (k.conj ? " is-conj" : "");
@@ -26,7 +26,7 @@ function makeKey(k, opts = {}) {
   g.className = "k-glyph";
   g.textContent = k.combining ? DC + k.ch : k.ch;
   b.appendChild(g);
-  if (k.hint && !opts.noHint) {
+  if (k.hint) {
     const h = document.createElement("span");
     h.className = "k-hint";
     h.textContent = k.hint;
@@ -35,13 +35,6 @@ function makeKey(k, opts = {}) {
   }
   return b;
 }
-
-const keyIndex = new Map();
-GROUPS.forEach((g) =>
-  g.keys.forEach((k) => {
-    if (!keyIndex.has(k.ch)) keyIndex.set(k.ch, k);
-  })
-);
 
 // these three start folded in the All tab
 const COLLAPSIBLE = ["conjuncts", "numbers", "punct"];
@@ -265,7 +258,6 @@ function renderConjuncts() {
     if (text !== undefined) n.textContent = text;
     return n;
   };
-  // <details> blocks, all closed to begin with
   const summary = (label, orText, count) => {
     const s = el("summary");
     s.innerHTML = '<svg class="icon chev"><use href="#i-chev" /></svg>';
@@ -322,7 +314,7 @@ function renderConjuncts() {
   });
 }
 
-// Scroll category tabs without moving the page or changing selection.
+// arrows only scroll the strip, selection stays where it is
 const tabNav = document.createElement("div");
 tabNav.className = "tab-nav";
 tabsEl.before(tabNav);

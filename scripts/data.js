@@ -3,7 +3,8 @@
 // key layout for the virtual keyboard + the conjunct tables for the reference dialog
 
 // each key: [char, latin hint, aria name, combining?]
-// dotted circle, so matras / halanta show on a base instead of floating
+
+// U+25CC dotted circle as the base for matras / halanta
 const DC = "\u25CC";
 
 // prettier-ignore
@@ -86,7 +87,6 @@ GROUPS.forEach((g) => {
     hint: hint || "",
     name: name || hint || ch,
     combining: Boolean(g.matra || combining),
-    matra: Boolean(g.matra),
     conj: Boolean(g.conj),
   }));
 });

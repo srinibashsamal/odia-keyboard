@@ -68,6 +68,7 @@ const editHistory = {
       return;
     }
     const lastChar = cur.v.charAt(cur.s - 1);
+    // coalesce a burst of typing into one undo step
     const merge =
       kind === "type" &&
       this.lastKind === "type" &&
@@ -153,9 +154,8 @@ function insertText(text, kind = "type") {
   keepCaretVisible();
 }
 
-// delete a whole grapheme, not half a conjunct / matra
+// delete one grapheme cluster, so a juktakhyara or C+matra goes in one press
 function backspace() {
-  // mid-word in phonetic mode, just drop the last roman letter
   if (phOn && compValid() && comp.raw) {
     const end = editor.selectionStart;
     comp.raw = comp.raw.slice(0, -1);
@@ -192,8 +192,7 @@ function keepCaretVisible() {
   }
 }
 
-// line numbers: one number per logical line. wrapped lines are measured
-// in a hidden mirror div so each number stays lined up with its text
+// line numbers are per logical line; soft-wrapped rows get measured in the mirror
 const LN_MEASURE_LIMIT = 1200; // past this many lines measuring gets slow, so skip it
 let lnOn = true;
 let lnRaf = 0;
@@ -212,7 +211,6 @@ function renderLines() {
   const lines = editor.value.split("\n");
   const n = lines.length;
 
-  // add/remove rows only when the line count changes
   const rows = gutterInner.children;
   if (rows.length < n) {
     const frag = document.createDocumentFragment();
@@ -228,7 +226,6 @@ function renderLines() {
   }
   gutter.style.setProperty("--digits", String(Math.max(2, String(n).length)));
 
-  // height of each line in the mirror (wrapped lines are taller)
   const cs = getComputedStyle(editor);
   if (n <= LN_MEASURE_LIMIT && editor.clientWidth > 0) {
     const m = mirror.style;
@@ -316,7 +313,6 @@ else window.addEventListener("resize", scheduleLines);
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(scheduleLines);
 
-// word/letter counts + autosave
 const segmenter =
   typeof Intl !== "undefined" && Intl.Segmenter
     ? new Intl.Segmenter("or", { granularity: "grapheme" })
@@ -329,19 +325,32 @@ function afterChange(save = true) {
   if (save) scheduleSave();
 }
 
+function setSaveStatus(state) {
+  saveState.dataset.state = state;
+  const text = {
+    saved: "Saved locally",
+    saving: "Saving…",
+    error: "Not saved",
+  }[state];
+  if (saveState.textContent !== text) saveState.textContent = text;
+  saveState.title =
+    state === "error"
+      ? "Browser storage unavailable or full. Export your text to keep a copy."
+      : text;
+}
 function scheduleSave() {
-  saveState.textContent = "Saving…";
+  setSaveStatus("saving");
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    saveState.textContent = store.set("text", editor.value)
-      ? "Saved locally"
-      : "Not saved (storage full/blocked)";
+    saveTimer = null;
+    setSaveStatus(store.set("text", editor.value) ? "saved" : "error");
   }, 400);
 }
 
 function updateStats() {
   const v = editor.value;
   const chars = Array.from(v).length;
+  // aksharas (grapheme clusters), not code points
   const letters = segmenter
     ? Array.from(segmenter.segment(v)).filter((x) =>
         /[\u0B00-\u0B7F\p{L}\p{N}]/u.test(x.segment)
@@ -382,9 +391,7 @@ function flushSave() {
   if (!saveTimer) return;
   clearTimeout(saveTimer);
   saveTimer = null;
-  saveState.textContent = store.set("text", editor.value)
-    ? "Saved locally"
-    : "Not saved (storage full/blocked)";
+  setSaveStatus(store.set("text", editor.value) ? "saved" : "error");
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) flushSave();

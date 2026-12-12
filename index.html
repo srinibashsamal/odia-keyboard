@@ -41,14 +41,13 @@
       })();
     </script>
 
-    <!-- JetBrains Mono (UI) + Noto Sans Oriya (Odia text) from Google Fonts. offline they fall back to Consolas / Anek Odia / Lohit Odia / whatever the system has -->
+    <!-- default fonts; others are pulled on demand from app.js -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap"
     />
-
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -493,7 +492,7 @@
           </p>
         </div>
 
-        <!-- gutter (line numbers) + textarea; the mirror is hidden, JS measures wrapped lines in it -->
+        <!-- gutter + textarea; .mirror is an offscreen clone used to measure soft wraps -->
         <div class="editor-wrap show-lines" id="editorWrap">
           <div class="gutter" id="gutter" aria-hidden="true">
             <div class="gutter-inner" id="gutterInner"></div>
@@ -511,12 +510,25 @@
           <div class="mirror" id="mirror" aria-hidden="true"></div>
         </div>
 
-        <div class="status-bar" aria-live="polite">
-          <span><strong id="statChars">0</strong> characters</span>
-          <span><strong id="statLetters">0</strong> letters</span>
-          <span><strong id="statWords">0</strong> words</span>
-          <span><strong id="statLines">1</strong> lines</span>
-          <span class="save-state" id="saveState">Saved locally</span>
+        <div class="status-bar">
+          <button
+            type="button"
+            id="statsToggle"
+            class="chip"
+            aria-expanded="false"
+            aria-controls="statsDetails"
+          >
+            0 words
+          </button>
+          <div id="statsDetails" class="stats-details">
+            <span><strong id="statChars">0</strong> characters</span>
+            <span><strong id="statLetters">0</strong> letters</span>
+            <span><strong id="statWords">0</strong> words</span>
+            <span><strong id="statLines">1</strong> lines</span>
+          </div>
+          <span class="save-state" id="saveState" role="status"
+            >Saved locally</span
+          >
         </div>
       </section>
 
@@ -534,6 +546,7 @@
               type="button"
               class="chip"
               id="labelsToggle"
+              aria-label="Toggle Latin hints"
               aria-pressed="true"
               data-tip="Show/hide Latin hints"
             >
@@ -543,6 +556,7 @@
               type="button"
               class="chip"
               id="kbToggle"
+              aria-label="Show or hide virtual keyboard"
               aria-expanded="true"
               aria-controls="kbBody"
               data-tip="Collapse (Alt+K)"
@@ -782,11 +796,11 @@
             </tr>
             <tr>
               <td><kbd>Ctrl</kbd>+<kbd>S</kbd></td>
-              <td>Download .txt</td>
+              <td>Export .txt</td>
             </tr>
             <tr>
               <td><kbd>Ctrl</kbd>+<kbd>O</kbd></td>
-              <td>Open .txt</td>
+              <td>Import .txt</td>
             </tr>
             <tr>
               <td><kbd>Alt</kbd>+<kbd>K</kbd></td>
@@ -816,8 +830,75 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog id="prefsDialog" class="dialog" aria-labelledby="prefsTitle">
+      <div class="dialog-head">
+        <h2 id="prefsTitle">Editor preferences</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          id="prefsClose"
+          aria-label="Close preferences"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body prefs-body">
+        <label
+          >Font size
+          <input id="prefFont" type="range" min="14" max="56" step="2" /><output
+            id="prefFontValue"
+          ></output
+        ></label>
+        <label>
+          English font
+          <select id="prefEnglish">
+            <option>JetBrains Mono</option>
+            <option>Cascadia Code</option>
+            <option>Consolas</option>
+            <option>Fira Code</option>
+            <option>Source Code Pro</option>
+            <option>System monospace</option>
+          </select>
+        </label>
+        <label>
+          Odia font
+          <select id="prefOdia">
+            <option>Noto Sans Oriya</option>
+            <option>Google Sans</option>
+            <option>Noto Serif Oriya</option>
+            <option>Anek Odia</option>
+            <option>System Odia</option>
+          </select>
+        </label>
+        <label
+          >Line spacing
+          <select id="prefSpacing">
+            <option value="auto">Default</option>
+            <option value="1.4">Compact</option>
+            <option value="1.5">Normal</option>
+            <option value="1.8">Comfortable</option>
+          </select></label
+        >
+        <label
+          >Composition preview <input id="prefCompose" type="checkbox"
+        /></label>
+        <label
+          >Desktop layout
+          <select id="prefLayout">
+            <option value="stack">Stacked</option>
+            <option value="split">Side by side</option>
+          </select></label
+        >
+        <p class="muted">Fonts depend on browser and device availability.</p>
 
-    <!-- order matters, the files share globals -->
+        <button type="button" class="chip" id="prefsReset">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7" />
+          </svg>
+          Reset preferences
+        </button>
+      </div>
+    </dialog>
     <script src="scripts/phonetic.js" defer></script>
     <script src="scripts/data.js" defer></script>
     <script src="scripts/editor.js" defer></script>

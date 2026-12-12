@@ -17,22 +17,29 @@ const getTheme = () => {
 const setTheme = (v) => {
   try {
     localStorage.setItem("ok.theme", v);
-  } catch {
-    // storage blocked, nothing to do
-  }
+  } catch {}
 };
 
 const FONT_MIN = 14,
   FONT_MAX = 56;
-let fontSize = store.get("font.v3", 18);
+const mobileSize = matchMedia(
+  "(max-width: 700px), (max-width: 900px) and (max-height: 480px) and (orientation: landscape)"
+);
+const fontKey = () =>
+  mobileSize.matches ? "font.mobile.v2" : "font.desktop.v2";
+const defaultSize = () => (mobileSize.matches ? 14 : 18);
+let fontSize = store.get(fontKey(), defaultSize());
 
 function applyFont() {
-  fontSize = Math.max(FONT_MIN, Math.min(FONT_MAX, Number(fontSize) || 18));
+  fontSize = Math.max(
+    FONT_MIN,
+    Math.min(FONT_MAX, Number(fontSize) || defaultSize())
+  );
   document.documentElement.style.setProperty("--editor-size", fontSize + "px");
   fontOut.textContent = fontSize;
   $('[data-action="fontDown"]').disabled = fontSize <= FONT_MIN;
   $('[data-action="fontUp"]').disabled = fontSize >= FONT_MAX;
-  store.set("font.v3", fontSize);
+  store.set(fontKey(), fontSize);
   scheduleLines();
 }
 
@@ -73,7 +80,7 @@ function timestamp() {
   )}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-// header written on top of downloaded .txt files - put your own links here
+// header on top of exported .txt files
 const EXPORT_META = {
   tool: "https://srinibashsamal.github.io/odia-keyboard/",
   source: "https://github.com/srinibashsamal/odia-keyboard",
@@ -177,7 +184,7 @@ const actions = {
   },
 
   download() {
-    if (!editor.value) return toast("Nothing to download");
+    if (!editor.value) return toast("Nothing to export");
     const blob = new Blob(["\uFEFF" + exportHeader() + editor.value], {
       type: "text/plain;charset=utf-8",
     });
@@ -188,7 +195,7 @@ const actions = {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast("Downloaded " + a.download);
+    toast("Exported " + a.download);
   },
 
   open() {
@@ -385,7 +392,12 @@ document.addEventListener("keydown", (e) => {
     setKbVisible(kbToggle.getAttribute("aria-expanded") !== "true");
     return;
   }
-  if (e.key === "Escape" && !aboutDialog.open && !conjDialog.open) {
+  if (
+    e.key === "Escape" &&
+    !aboutDialog.open &&
+    !conjDialog.open &&
+    !$("#prefsDialog").open
+  ) {
     if (e.target === editor && revertComposition()) {
       e.preventDefault();
       return;
@@ -416,7 +428,7 @@ setPhonetic(store.get("phonetic.v2", true), false);
 
 editHistory.reset();
 updateStats();
-saveState.textContent = "Saved locally";
+setSaveStatus(store.set("text", editor.value) ? "saved" : "error");
 
 const toolbar = $(".toolbar");
 const more = document.createElement("button");
@@ -458,30 +470,72 @@ const anchors = tools.map((el) => {
   el.before(marker);
   return marker;
 });
-const compact = matchMedia("(max-width: 700px)");
+// collapse tools into "more" based on the real toolbar width (split view included)
+const prefsBtn = document.createElement("button");
+prefsBtn.type = "button";
+prefsBtn.className = "tool-btn prefs-btn";
+prefsBtn.innerHTML =
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--surface)"/><circle cx="16" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>';
+prefsBtn.setAttribute("aria-label", "Editor preferences");
+prefsBtn.title = "Editor preferences";
+const prefGroup = document.createElement("div");
+prefGroup.className = "tool-group";
+prefGroup.append(prefsBtn);
+toolbar.insertBefore(prefGroup, primary);
+let toolbarMode = "";
 function syncToolbar() {
+  const width = toolbar.clientWidth;
+  const count = Math.max(0, Math.min(5, Math.floor((width - 174) / 46)));
+  const mode = width >= 970 ? "full" : String(count);
+  if (mode === toolbarMode) return;
+  toolbarMode = mode;
+  const active = document.activeElement;
+  const compact = mode !== "full";
+  toolbar.classList.toggle("adaptive-compact", compact);
   toolbar.classList.remove("more-open");
   more.setAttribute("aria-expanded", "false");
-  tools.forEach((el, i) =>
-    compact.matches
-      ? (i < 6 ? primary : extra).append(el)
-      : anchors[i].after(el)
-  );
-  primary.append(more);
+  if (compact) {
+    const clear = toolbar.querySelector('[data-action="clear"]');
+    const visible = tools.slice(0, count + 1);
+    visible.forEach((el) => primary.append(el));
+    tools
+      .filter((el) => !visible.includes(el) && el !== clear)
+      .forEach((el) => extra.append(el));
+    extra.append(prefsBtn);
+    primary.append(clear, more);
+  } else {
+    tools.forEach((el, i) => anchors[i].after(el));
+    prefGroup.append(prefsBtn);
+  }
   $$(".tool-group", toolbar).forEach((group) => {
     group.hidden = !group.querySelector("button, output");
   });
+  if (tools.includes(active) || active === prefsBtn) {
+    if (compact && extra.contains(active)) more.focus({ preventScroll: true });
+    else active.focus({ preventScroll: true });
+  }
+}
+function closeMore() {
+  toolbar.classList.remove("more-open");
+  more.setAttribute("aria-expanded", "false");
 }
 more.addEventListener("click", () => {
   const open = toolbar.classList.toggle("more-open");
   more.setAttribute("aria-expanded", String(open));
 });
-compact.addEventListener
-  ? compact.addEventListener("change", syncToolbar)
-  : compact.addListener(syncToolbar);
+toolbar.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && toolbar.classList.contains("more-open")) {
+    e.stopPropagation();
+    closeMore();
+    more.focus();
+  }
+});
+if ("ResizeObserver" in window)
+  new ResizeObserver(syncToolbar).observe(toolbar);
+else window.addEventListener("resize", syncToolbar);
 syncToolbar();
 
-// Display the latest repository commit date.
+// footer date = last commit on the repo
 async function updateLastUpdated() {
   const el = document.getElementById("lastUpdated");
   if (!el) return;
@@ -503,7 +557,6 @@ async function updateLastUpdated() {
     return iso;
   };
 
-  // 1. Try cache first (show immediately, then decide whether to refresh)
   let cached = null;
   try {
     cached = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -511,13 +564,10 @@ async function updateLastUpdated() {
       formatDate(cached.date);
       if (Date.now() - (cached.checkedAt ?? 0) < CACHE_TTL) return;
     }
-  } catch {
-    // ignore corrupt / unavailable storage
-  }
+  } catch {}
 
   if (!navigator.onLine) return;
 
-  // 2. Fetch latest commit
   try {
     const res = await fetch(
       "https://api.github.com/repos/srinibashsamal/odia-keyboard/commits?per_page=1",
@@ -535,9 +585,204 @@ async function updateLastUpdated() {
       CACHE_KEY,
       JSON.stringify({ date, checkedAt: Date.now() })
     );
-  } catch {
-    // keep whatever is already displayed
-  }
+  } catch {}
 }
 
 updateLastUpdated();
+
+const prefs = $("#prefsDialog");
+const prefFont = $("#prefFont"),
+  prefSpacing = $("#prefSpacing");
+const prefEnglish = $("#prefEnglish"),
+  prefOdia = $("#prefOdia"),
+  prefCompose = $("#prefCompose"),
+  prefLayout = $("#prefLayout");
+const fontStyles = new Map([
+  ["JetBrains Mono", null],
+  ["Noto Sans Oriya", null],
+]);
+function loadFont(name) {
+  if (fontStyles.has(name)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href =
+    "https://fonts.googleapis.com/css2?family=" +
+    encodeURIComponent(name).replace(/%20/g, "+") +
+    ":wght@400;500;600;700&display=swap";
+  link.onload = () => {
+    if (document.fonts)
+      document.fonts.ready.then(scheduleLines).then(updateTabArrows);
+  };
+  link.onerror = () => {
+    fontStyles.delete(name);
+    link.remove();
+  };
+  fontStyles.set(name, link);
+  document.head.append(link);
+}
+function selectedFont(select, key, fallback) {
+  const value = store.get(key, fallback);
+  return Array.from(select.options).some((o) => o.value === value)
+    ? value
+    : fallback;
+}
+function applyWritingPrefs() {
+  const en = selectedFont(prefEnglish, "englishFont.v2", "JetBrains Mono");
+  const od = selectedFont(prefOdia, "odiaFont.v2", "Noto Sans Oriya");
+  if (!["Consolas", "System monospace"].includes(en)) loadFont(en);
+  if (od !== "System Odia") loadFont(od);
+  if (od !== "Noto Sans Oriya") loadFont("Noto Sans Oriya");
+  // system Odia faces: Nirmala UI / Kalinga on Windows, Oriya Sangam MN on Apple
+  const odStack =
+    (od === "System Odia" ? "" : `"${od}", `) +
+    '"Nirmala UI", Kalinga, "Oriya Sangam MN", "Lohit Odia", "Noto Sans Oriya"';
+  const latin = en === "System monospace" ? "ui-monospace" : `"${en}"`;
+  document.documentElement.style.setProperty(
+    "--font-ui",
+    `${latin}, ${odStack}, monospace`
+  );
+  document.documentElement.style.setProperty(
+    "--font-odia",
+    `${odStack}, sans-serif`
+  );
+
+  const spacing = store.get("spacing", "auto");
+  if (["1.4", "1.5", "1.8"].includes(spacing))
+    document.documentElement.style.setProperty("--editor-lh", spacing);
+  else document.documentElement.style.removeProperty("--editor-lh");
+  document.body.classList.toggle(
+    "hide-compose",
+    !store.get("composePreview", true)
+  );
+  document.body.classList.toggle(
+    "split-layout",
+    store.get("layout", "stack") === "split"
+  );
+  scheduleLines();
+}
+function syncPrefs() {
+  prefFont.value = fontSize;
+  $("#prefFontValue").textContent = fontSize + "px";
+  prefSpacing.value = store.get("spacing", "auto");
+  prefEnglish.value = selectedFont(
+    prefEnglish,
+    "englishFont.v2",
+    "JetBrains Mono"
+  );
+  prefOdia.value = selectedFont(prefOdia, "odiaFont.v2", "Noto Sans Oriya");
+  prefCompose.checked = store.get("composePreview", true);
+  prefLayout.value = store.get("layout", "stack");
+}
+prefsBtn.addEventListener("click", () => {
+  syncPrefs();
+  openDialog(prefs);
+});
+$("#prefsClose").addEventListener("click", () => prefs.close());
+prefs.addEventListener("click", (e) => {
+  if (e.target === prefs) prefs.close();
+});
+prefs.addEventListener("close", () => {
+  (toolbar.classList.contains("adaptive-compact") ? more : prefsBtn).focus({
+    preventScroll: true,
+  });
+});
+prefFont.addEventListener("input", () => {
+  fontSize = Number(prefFont.value);
+  applyFont();
+  syncPrefs();
+});
+prefSpacing.addEventListener("change", () => {
+  store.set("spacing", prefSpacing.value);
+  applyWritingPrefs();
+});
+prefEnglish.addEventListener("change", () => {
+  store.set("englishFont.v2", prefEnglish.value);
+  applyWritingPrefs();
+});
+prefOdia.addEventListener("change", () => {
+  store.set("odiaFont.v2", prefOdia.value);
+  applyWritingPrefs();
+});
+mobileSize.addEventListener("change", () => {
+  fontSize = store.get(fontKey(), defaultSize());
+  applyFont();
+  syncPrefs();
+});
+prefCompose.addEventListener("change", () => {
+  store.set("composePreview", prefCompose.checked);
+  applyWritingPrefs();
+});
+prefLayout.addEventListener("change", () => {
+  store.set("layout", prefLayout.value);
+  applyWritingPrefs();
+});
+$("#prefsReset").addEventListener("click", () => {
+  store.set("font.mobile.v2", 14);
+  store.set("font.desktop.v2", 18);
+  fontSize = defaultSize();
+  applyFont();
+  store.set("englishFont.v2", "JetBrains Mono");
+  store.set("odiaFont.v2", "Noto Sans Oriya");
+  store.set("spacing", "auto");
+  store.set("composePreview", true);
+  store.set("layout", "stack");
+  applyWritingPrefs();
+  syncPrefs();
+});
+applyWritingPrefs();
+const statsToggle = $("#statsToggle");
+statsToggle.addEventListener("click", () => {
+  const open = statsToggle.getAttribute("aria-expanded") !== "true";
+  statsToggle.setAttribute("aria-expanded", String(open));
+  $(".status-bar").classList.toggle("stats-open", open);
+});
+function refreshCompactStats() {
+  statsToggle.textContent =
+    $("#statWords").textContent +
+    " words / " +
+    $("#statChars").textContent +
+    " chars \u2304";
+}
+new MutationObserver(refreshCompactStats).observe($("#statsDetails"), {
+  subtree: true,
+  childList: true,
+  characterData: true,
+});
+refreshCompactStats();
+const exitFocus = document.createElement("button");
+exitFocus.type = "button";
+exitFocus.className = "chip focus-exit";
+exitFocus.textContent = "Exit focus mode";
+$(".editor-card").prepend(exitFocus);
+exitFocus.addEventListener("click", () => {
+  setFocusMode(false);
+  editor.focus({ preventScroll: true });
+});
+function syncViewport() {
+  const vv = window.visualViewport;
+  document.documentElement.style.setProperty(
+    "--visible-height",
+    (vv && vv.scale === 1 ? vv.height : window.innerHeight) + "px"
+  );
+}
+window.addEventListener("resize", syncViewport);
+if (window.visualViewport)
+  window.visualViewport.addEventListener("resize", syncViewport);
+syncViewport();
+if (!store.get("introDismissed", false)) {
+  const hint = document.createElement("div");
+  hint.className = "intro-hint";
+  const text = document.createElement("span");
+  text.textContent =
+    "Type Roman letters in phonetic mode, or tap Odia keys. More tools and preferences are in the toolbar.";
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "chip";
+  dismiss.textContent = "Got it";
+  dismiss.addEventListener("click", () => {
+    store.set("introDismissed", true);
+    hint.remove();
+  });
+  hint.append(text, dismiss);
+  $(".editor-card").append(hint);
+}

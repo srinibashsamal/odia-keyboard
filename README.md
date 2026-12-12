@@ -1,7 +1,7 @@
 # Odia Keyboard · ଓଡ଼ିଆ ଅନଲାଇନ୍ କୀବୋର୍ଡ
 
-[![Live demo](https://img.shields.io/badge/Live-Demo-blue)](https://srinibashsamal.github.io/odia-keyboard/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://srinibashsamal.github.io/odia-keyboard/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26.svg)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6.svg)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E.svg)
@@ -9,47 +9,56 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)
 ![Unicode](https://img.shields.io/badge/Unicode-Odia-blue.svg)
 
-A browser-based **Unicode Odia text editor and virtual keyboard** with optional Roman-to-Odia phonetic typing (Odilish). Write, edit and download Odia text without configuring a system-level Odia keyboard.
+A browser-based **Unicode Odia text editor and virtual keyboard** with optional Roman-to-Odia phonetic typing (Odilish). Write, edit and export Odia text without configuring a system-level Odia keyboard.
 
 Built with plain HTML, CSS and vanilla JavaScript. No frameworks, package installation or build step required.
 
-**Live demo:** https://srinibashsamal.github.io/odia-keyboard/
+**Live demo:** <https://srinibashsamal.github.io/odia-keyboard/>
 
 ## Features
 
 ### Writing and editing
 
-- Full Odia Unicode character set (vowels, matras, consonants, signs, numbers, punctuation)
-- Common conjuncts (ଯୁକ୍ତାକ୍ଷର) as one-tap keys + detailed reference dialog
+- Full Odia Unicode character set (vowels, matras, consonants, signs, numbers, punctuation).
+- Common conjuncts (ଯୁକ୍ତାକ୍ଷର) as one-tap keys, plus a searchable conjunct reference with example words.
 - Virtual keyboard with tabs, collapsible sections, Latin hints, ZWJ and ZWNJ controls.
-- Searchable conjunct reference with character combinations and example words.
 - Line numbers, undo/redo, text statistics, local autosave and focus mode.
-- Open and download `.txt` files, copy, cut, paste, print and share (where supported).
+- Import and export `.txt` files, copy, cut, paste, print and share (where supported).
 - Light, dark and system themes.
+
+### Preferences
+
+Open **Preferences** from the toolbar to adjust:
+
+- Font size
+- English font and Odia font (applied to the whole interface)
+- Line spacing: Default, Compact, Normal or Comfortable
+- Composition preview on or off
+- Desktop layout: Stacked or Side by side
+
+Preferences are saved in the browser and can be restored with **Reset preferences**. Fonts depend on browser and device availability.
 
 ### Phonetic typing
 
-- Optional `Roman-to-Odia` conversion in real time.
-- Two schemes: `Odia-style` and `ITRANS-style`.
-- Live composition preview and a reference guide.
-- Press `Escape` while composing to revert the current word to Roman text.
+- Optional Roman-to-Odia conversion in real time.
+- Two schemes: **Odia-style** (casual spelling) and **ITRANS** (standard ITRANS conventions).
+- Live composition preview and an in-app reference guide.
+- Press Escape while composing to revert the current word to Roman text.
 - Normal physical keyboard input when phonetic mode is disabled.
 
-### Mobile and offline use
+### Layout, mobile and offline use
 
 - Responsive layout for phones, tablets and desktop screens.
-- Compact mobile toolbar with a **More** menu for secondary actions.
-- Sticky mobile editing controls and larger toolbar touch targets.
-- Improved secondary text contrast in both themes.
-- Progressive Web App ([PWA](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/)) with offline support after the initial assets have been successfully cached, on supported browsers.
+- Toolbar adapts to the available width and moves secondary tools into a **More** menu.
+- Side-by-side layout on wide screens, with the editor pinned and the keyboard scrolling separately.
+- Larger touch targets, collapsible statistics and a sticky key row on mobile.
+- Progressive Web App ([PWA](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/)) with offline support after the initial assets have been cached, on supported browsers.
 
 ## Quick start
 
 1. Open the [live application](https://srinibashsamal.github.io/odia-keyboard/).
 2. Click or tap the editor and use the virtual keyboard, or enable phonetic mode to type using Roman letters.
-3. Use the toolbar to edit, copy or download your text.
-
-On smaller screens, open **More** to access additional editing and display controls, including font size adjustment.
+3. Use the toolbar to edit, copy or export your text. On narrower screens, open **More** for additional tools and **Preferences**.
 
 ### Run locally
 
@@ -61,13 +70,13 @@ If Python is already installed, you can optionally run the following command fro
 python -m http.server 8000
 ```
 
-Open [http://localhost:8000](http://localhost:8000) in your browser. Python is only an optional development convenience, not an application dependency.
+Open <http://localhost:8000> in your browser. Python is only an optional development convenience, not an application dependency.
 
 Service workers require a secure context (HTTPS or localhost). Opening the file directly does not enable full PWA functionality.
 
 ## Phonetic examples
 
-Enable phonetic mode using the toolbar or `Alt + P`. The following examples use Odia-style mappings.
+Enable phonetic mode using the toolbar or <kbd>Alt</kbd> + <kbd>P</kbd>. Most mappings are shared by both schemes:
 
 | Roman      | Odia   |
 | ---------- | ------ |
@@ -79,22 +88,35 @@ Enable phonetic mode using the toolbar or `Alt + P`. The following examples use 
 | `swaagat`  | ସ୍ୱାଗତ |
 | `Ajnaa`    | ଆଜ୍ଞା  |
 | `sakaaLa`  | ସକାଳ   |
+| `kRRiShNa` | କୃଷ୍ଣ  |
 
-Mappings are scheme-specific and may be case-sensitive. Refer to the in-app phonetic guide for available combinations.
+### Scheme differences
+
+| Input              | Odia-style     | ITRANS                   |
+| ------------------ | -------------- | ------------------------ |
+| `oo`               | ୋ (`koo` → କୋ) | ୂ (`koo` → କୂ)           |
+| `v`                | ବ              | ୱ                        |
+| ୃ (vocalic r sign) | `RRi`, `Ri^`   | `RRi`, `R^i`             |
+| Halanta ୍          | `_`            | `.h`                     |
+| ଡ଼ / ଢ଼            | `R` / `Rh`     | `R` / `Rh`, `.D` / `.Dh` |
+| ଷ                  | `Sh`, `S`      | `Sh`, `S`, `shh`         |
+| ଂ (anusvara)       | `M`            | `M`, `.n`                |
+
+Mappings are case-sensitive. Refer to the in-app phonetic guide for the full list for each scheme.
 
 ## Keyboard shortcuts
 
-| Shortcut                        | Action                          |
-| ------------------------------- | ------------------------------- |
-| `Alt + P`                       | Toggle phonetic mode            |
-| `Esc` (while composing)         | Revert current word to Roman    |
-| `Alt + L`                       | Toggle line numbers             |
-| `Alt + K`                       | Show or hide virtual keyboard   |
-| `Ctrl + Z`                      | Undo                            |
-| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo                            |
-| `Ctrl + S`                      | Download `.txt`                 |
-| `Ctrl + O`                      | Open `.txt`                     |
-| `Esc`                           | Exit focus mode or close dialog |
+| Shortcut                                                                           | Action                          |
+| ---------------------------------------------------------------------------------- | ------------------------------- |
+| <kbd>Alt</kbd> + <kbd>P</kbd>                                                      | Toggle phonetic mode            |
+| <kbd>Esc</kbd> (while composing)                                                   | Revert current word to Roman    |
+| <kbd>Alt</kbd> + <kbd>L</kbd>                                                      | Toggle line numbers             |
+| <kbd>Alt</kbd> + <kbd>K</kbd>                                                      | Show or hide virtual keyboard   |
+| <kbd>Ctrl</kbd> + <kbd>Z</kbd>                                                     | Undo                            |
+| <kbd>Ctrl</kbd> + <kbd>Y</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Redo                            |
+| <kbd>Ctrl</kbd> + <kbd>S</kbd>                                                     | Export .txt                     |
+| <kbd>Ctrl</kbd> + <kbd>O</kbd>                                                     | Import .txt                     |
+| <kbd>Esc</kbd>                                                                     | Exit focus mode or close dialog |
 
 ## Project structure
 
@@ -103,14 +125,14 @@ odia-keyboard/
 ├── index.html            Main page
 ├── styles/
 │   ├── base.css          Themes, shared styles and responsive layout
-│   ├── editor.css        Toolbar, editor, phonetic UI and status bar
+│   ├── editor.css        Toolbar, editor, phonetic UI, status bar and preferences
 │   ├── keyboard.css      Virtual keyboard and conjunct reference
-│   └── print.css        Print styles
+│   └── print.css         Print styles
 ├── scripts/
-│   ├── app.js            Toolbar, theme, import/export and shortcuts
+│   ├── app.js            Toolbar, theme, preferences, import/export and shortcuts
 │   ├── editor.js         Editing, history, statistics and local storage
 │   ├── keyboard.js       Keyboard rendering and conjunct search
-│   ├── phonetic.js       Roman-to-Odia conversion engine
+│   ├── phonetic.js       Roman-to-Odia conversion engine and schemes
 │   ├── phonetic-mode.js  Phonetic UI integration
 │   └── data.js           Character groups and conjunct tables
 ├── assets/
@@ -121,9 +143,9 @@ odia-keyboard/
 
 ## Privacy and offline behaviour
 
-Typing and transliteration are processed locally in the browser. No remote transliteration API or application backend is required. Autosave keeps text in browser-local storage; clearing site data may remove saved text and preferences. Download important documents to keep a separate copy.
+Typing and transliteration are processed locally in the browser. No remote transliteration API or application backend is required. Autosave keeps text and preferences in browser-local storage; clearing site data may remove them. Export important documents to keep a separate copy.
 
-The application may load fonts from external sources, and the hosting provider may process normal website requests. Sharing text is a user-initiated action. Offline availability depends on browser support and successful caching; externally hosted fonts may not always be available offline.
+The application loads fonts from Google Fonts, fetches the last-updated date from the GitHub API (at most once a day), and the hosting provider may process normal website requests. Sharing text is a user-initiated action. Offline availability depends on browser support and successful caching; externally hosted fonts may not always be available offline.
 
 ## Why I built this
 
