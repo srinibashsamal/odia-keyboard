@@ -1,6 +1,6 @@
 // caches the app files so it works offline.
 // bump CACHE on every release, otherwise visitors keep the old files
-const CACHE = "odia-keyboard-v3";
+const CACHE = "odia-keyboard-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -33,7 +33,9 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+          keys
+            .filter((k) => k.startsWith("odia-keyboard-") && k !== CACHE)
+            .map((k) => caches.delete(k))
         )
       )
       .then(() => self.clients.claim())

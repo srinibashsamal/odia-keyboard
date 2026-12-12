@@ -1,42 +1,73 @@
 # Odia Keyboard · ଓଡ଼ିଆ ଅନଲାଇନ୍ କୀବୋର୍ଡ
 
-[![Live Demo](https://img.shields.io/badge/demo-online-green.svg)](https://srinibashsamal.github.io/odia-keyboard/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Live demo](https://img.shields.io/badge/Live-Demo-blue)](https://srinibashsamal.github.io/odia-keyboard/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26.svg)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6.svg)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E.svg)
 ![PWA](https://img.shields.io/badge/PWA-offline_ready-5A0FC8.svg)
-![Dependencies: none](https://img.shields.io/badge/dependencies-none-success.svg)
-![Unicode: Odia](https://img.shields.io/badge/Unicode-Odia-blue.svg)
+![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)
+![Unicode](https://img.shields.io/badge/Unicode-Odia-blue.svg)
 
-Browser-based **Odia (ଓଡ଼ିଆ) Unicode virtual keyboard** with a phonetic Roman-to-Odia mode (“Odilish”).
+A browser-based **Unicode Odia text editor and virtual keyboard** with optional Roman-to-Odia phonetic typing (Odilish). Write, edit and download Odia text without configuring a system-level Odia keyboard.
 
-Built with plain HTML, CSS and vanilla JavaScript — **no frameworks, no build step, no dependencies**.
+Built with plain HTML, CSS and vanilla JavaScript. No frameworks, package installation or build step required.
 
 **Live demo:** https://srinibashsamal.github.io/odia-keyboard/
 
 ## Features
 
+### Writing and editing
+
 - Full Odia Unicode character set (vowels, matras, consonants, signs, numbers, punctuation)
 - Common conjuncts (ଯୁକ୍ତାକ୍ଷର) as one-tap keys + detailed reference dialog
-- **Phonetic mode** – type Roman letters and get Odia in real time
-  - Two schemes: _Odia-style_ and _ITRANS_
-  - Live composition preview
-  - Esc reverts the current word to Roman
-- Virtual keyboard with tabs, collapsible sections, Latin hints
-- Editor with undo/redo, line numbers, local auto-save, focus mode
-- Dark / light / system theme
-- Download / open `.txt`, copy, cut, paste, share
-- Works offline (PWA) after first visit
-- Mobile-friendly layout
+- Virtual keyboard with tabs, collapsible sections, Latin hints, ZWJ and ZWNJ controls.
+- Searchable conjunct reference with character combinations and example words.
+- Line numbers, undo/redo, text statistics, local autosave and focus mode.
+- Open and download `.txt` files, copy, cut, paste, print and share (where supported).
+- Light, dark and system themes.
+
+### Phonetic typing
+
+- Optional `Roman-to-Odia` conversion in real time.
+- Two schemes: `Odia-style` and `ITRANS-style`.
+- Live composition preview and a reference guide.
+- Press `Escape` while composing to revert the current word to Roman text.
+- Normal physical keyboard input when phonetic mode is disabled.
+
+### Mobile and offline use
+
+- Responsive layout for phones, tablets and desktop screens.
+- Compact mobile toolbar with a **More** menu for secondary actions.
+- Sticky mobile editing controls and larger toolbar touch targets.
+- Improved secondary text contrast in both themes.
+- Progressive Web App ([PWA](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/)) with offline support after the initial assets have been successfully cached, on supported browsers.
 
 ## Quick start
 
-Just open `index.html` in a browser, or visit the live demo.
+1. Open the [live application](https://srinibashsamal.github.io/odia-keyboard/).
+2. Click or tap the editor and use the virtual keyboard, or enable phonetic mode to type using Roman letters.
+3. Use the toolbar to edit, copy or download your text.
 
-No installation or build required.
+On smaller screens, open **More** to access additional editing and display controls, including font size adjustment.
 
-### Phonetic examples
+### Run locally
+
+Download or clone the repository, keeping the directory structure intact. Open `index.html` for basic functionality, or serve the project through a local HTTP server for a more complete experience.
+
+If Python is already installed, you can optionally run the following command from the project directory:
+
+```bash
+python -m http.server 8000
+```
+
+Open [http://localhost:8000](http://localhost:8000) in your browser. Python is only an optional development convenience, not an application dependency.
+
+Service workers require a secure context (HTTPS or localhost). Opening the file directly does not enable full PWA functionality.
+
+## Phonetic examples
+
+Enable phonetic mode using the toolbar or `Alt + P`. The following examples use Odia-style mappings.
 
 | Roman      | Odia   |
 | ---------- | ------ |
@@ -49,50 +80,60 @@ No installation or build required.
 | `Ajnaa`    | ଆଜ୍ଞା  |
 | `sakaaLa`  | ସକାଳ   |
 
-Toggle phonetic mode with the toolbar button or **Alt + P**.
+Mappings are scheme-specific and may be case-sensitive. Refer to the in-app phonetic guide for available combinations.
 
 ## Keyboard shortcuts
 
-| Shortcut                            | Action                         |
-| ----------------------------------- | ------------------------------ |
-| **Alt + P**                         | Phonetic mode on / off         |
-| **Esc** (while composing)           | Revert current word to Roman   |
-| **Alt + L**                         | Line numbers on / off          |
-| **Alt + K**                         | Show / hide virtual keyboard   |
-| **Ctrl + Z**                        | Undo                           |
-| **Ctrl + Y** / **Ctrl + Shift + Z** | Redo                           |
-| **Ctrl + S**                        | Download `.txt`                |
-| **Ctrl + O**                        | Open `.txt`                    |
-| **Esc**                             | Exit focus mode / close dialog |
+| Shortcut                        | Action                          |
+| ------------------------------- | ------------------------------- |
+| `Alt + P`                       | Toggle phonetic mode            |
+| `Esc` (while composing)         | Revert current word to Roman    |
+| `Alt + L`                       | Toggle line numbers             |
+| `Alt + K`                       | Show or hide virtual keyboard   |
+| `Ctrl + Z`                      | Undo                            |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo                            |
+| `Ctrl + S`                      | Download `.txt`                 |
+| `Ctrl + O`                      | Open `.txt`                     |
+| `Esc`                           | Exit focus mode or close dialog |
 
 ## Project structure
 
+```text
+odia-keyboard/
+├── index.html            Main page
+├── styles/
+│   ├── base.css          Themes, shared styles and responsive layout
+│   ├── editor.css        Toolbar, editor, phonetic UI and status bar
+│   ├── keyboard.css      Virtual keyboard and conjunct reference
+│   └── print.css        Print styles
+├── scripts/
+│   ├── app.js            Toolbar, theme, import/export and shortcuts
+│   ├── editor.js         Editing, history, statistics and local storage
+│   ├── keyboard.js       Keyboard rendering and conjunct search
+│   ├── phonetic.js       Roman-to-Odia conversion engine
+│   ├── phonetic-mode.js  Phonetic UI integration
+│   └── data.js           Character groups and conjunct tables
+├── assets/
+│   └── favicon.svg       Application icon
+├── manifest.json         PWA manifest
+└── sw.js                 Service worker and offline cache
 ```
-index.html              Main page
-styles/
-  base.css              Shared tokens, header, footer, dialogs
-  editor.css            Toolbar, phonetic bar, textarea, status
-  keyboard.css          Virtual keyboard + conjunct reference
-  print.css             Print styles
-scripts/
-  app.js                Toolbar, theme, import/export, shortcuts
-  editor.js             Textarea, undo/redo, line numbers, stats, storage
-  keyboard.js           Virtual keyboard rendering + conjunct reference
-  phonetic.js           Roman → Odia converter (pure, also works in Node)
-  phonetic-mode.js      Phonetic UI integration
-  data.js               Character groups + conjunct tables
-assets/                 Favicon etc.
-manifest.json           PWA manifest
-sw.js                   Service worker (offline cache)
-```
 
-## Why I Built This
+## Privacy and offline behaviour
 
-Many people don't have Odia language or keyboard support set up on their devices, which makes typing in Odia difficult, especially on systems where the language isn't readily available. At the same time, not everyone wants to install additional software or configure their entire system just to type in Odia occasionally.
+Typing and transliteration are processed locally in the browser. No remote transliteration API or application backend is required. Autosave keeps text in browser-local storage; clearing site data may remove saved text and preferences. Download important documents to keep a separate copy.
 
-This is what inspired me to build this browser-based Odia keyboard. The idea is simple: make Odia typing accessible to everyone, directly from their browser, without requiring any installation or system-level configuration.
+The application may load fonts from external sources, and the hosting provider may process normal website requests. Sharing text is a user-initiated action. Offline availability depends on browser support and successful caching; externally hosted fonts may not always be available offline.
 
-Another important aspect is privacy. The keyboard does not rely on any third-party services or external typing tools. It does not track users or collect, transmit, or store their typing data. Everything happens locally in your browser.
+## Why I built this
+
+Many people do not have Odia language or keyboard support set up on their devices. Typing in Odia can be particularly difficult when the language is not readily available, and not everyone wants to install software or configure an entire system just to write in Odia occasionally.
+
+That is what inspired me to build this keyboard. The idea is simple: make Odia typing accessible directly from the browser, without requiring installation or system-level configuration. Keeping the application lightweight and processing text locally are equally important parts of that goal.
+
+## Contributing
+
+Suggestions, bug reports and contributions are welcome, especially those related to Odia Unicode, phonetic mappings, accessibility and mobile usability. Please include your browser, device and a reproducible example when reporting an issue. Keep changes compatible with the existing HTML, CSS and vanilla JavaScript architecture.
 
 ## License
 

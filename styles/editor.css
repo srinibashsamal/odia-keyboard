@@ -534,10 +534,14 @@ body.focus-mode #editor {
   }
   /* same 16px floor as #editor, so the numbers sit level with the text */
   .gutter {
-    font-size: calc(max(16px, var(--editor-size) * var(--editor-zoom)) * var(--ln-scale));
+    font-size: calc(
+      max(16px, var(--editor-size) * var(--editor-zoom)) * var(--ln-scale)
+    );
   }
   .ln {
-    line-height: calc(max(16px, var(--editor-size) * var(--editor-zoom)) * var(--editor-lh));
+    line-height: calc(
+      max(16px, var(--editor-size) * var(--editor-zoom)) * var(--editor-lh)
+    );
   }
   .status-bar {
     padding: 6px 12px;
@@ -570,5 +574,57 @@ body.focus-mode #editor {
   }
   .ph-compose {
     display: none;
+  }
+}
+
+.mobile-more,
+.mobile-extra {
+  display: none;
+}
+@media (max-width: 700px) {
+  .toolbar {
+    flex-wrap: wrap;
+    overflow: visible;
+    mask-image: none;
+    -webkit-mask-image: none;
+    gap: 4px;
+  }
+  .toolbar .tool-sep {
+    display: none;
+  }
+  .toolbar .tool-group {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .toolbar .tool-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .toolbar .phonetic-btn .tool-label {
+    display: inline;
+    font-size: 12px;
+  }
+  .toolbar .mobile-more {
+    display: inline-flex;
+    border-color: var(--border);
+  }
+  .toolbar.more-open .mobile-extra {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 4px;
+  }
+  .ph-compose {
+    min-width: 0;
+  }
+  #phCompose {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #editor {
+    font-size: max(16px, var(--editor-size));
   }
 }

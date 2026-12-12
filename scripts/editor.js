@@ -375,5 +375,19 @@ document.addEventListener("selectionchange", () => {
   if (document.activeElement !== editor) return;
   rememberSel();
   updateActiveLine();
-  if (comp && !compValid()) endComposition(); // caret moved away, word is done
+  if (comp && !compValid()) endComposition();
 });
+
+// Flush pending text before leaving the page.
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  saveState.textContent = store.set("text", editor.value)
+    ? "Saved locally"
+    : "Not saved (storage full/blocked)";
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) flushSave();
+});
+window.addEventListener("pagehide", flushSave);

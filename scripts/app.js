@@ -24,15 +24,15 @@ const setTheme = (v) => {
 
 const FONT_MIN = 14,
   FONT_MAX = 56;
-let fontSize = store.get("font", 22);
+let fontSize = store.get("font.v3", 18);
 
 function applyFont() {
-  fontSize = Math.max(FONT_MIN, Math.min(FONT_MAX, Number(fontSize) || 22));
+  fontSize = Math.max(FONT_MIN, Math.min(FONT_MAX, Number(fontSize) || 18));
   document.documentElement.style.setProperty("--editor-size", fontSize + "px");
   fontOut.textContent = fontSize;
   $('[data-action="fontDown"]').disabled = fontSize <= FONT_MIN;
   $('[data-action="fontUp"]').disabled = fontSize >= FONT_MAX;
-  store.set("font", fontSize);
+  store.set("font.v3", fontSize);
   scheduleLines();
 }
 
@@ -414,7 +414,56 @@ setLineNumbers(store.get("lineNumbers", true));
 if (PH) setScheme(store.get("phScheme.v2", "itrans"));
 setPhonetic(store.get("phonetic.v2", true), false);
 
-
 editHistory.reset();
 updateStats();
 saveState.textContent = "Saved locally";
+
+// Keep frequent actions visible on narrow screens without duplicating controls.
+const toolbar = $(".toolbar");
+const more = document.createElement("button");
+more.type = "button";
+more.className = "tool-btn mobile-more";
+more.textContent = "More";
+more.setAttribute("aria-expanded", "false");
+const extra = document.createElement("div");
+extra.className = "mobile-extra";
+extra.id = "mobileExtra";
+more.setAttribute("aria-controls", extra.id);
+toolbar.append(more, extra);
+const secondary = [
+  "cut",
+  "selectAll",
+  "clear",
+  "open",
+  "share",
+  "fontDown",
+  "fontUp",
+  "lineNumbers",
+  "toggleSysKb",
+  "focusMode",
+].map((a) => toolbar.querySelector(`[data-action="${a}"]`));
+secondary.splice(6, 0, fontOut);
+const anchors = secondary.map((el) => {
+  const marker = document.createComment("tool");
+  el.before(marker);
+  return marker;
+});
+const compact = matchMedia("(max-width: 700px)");
+function syncToolbar() {
+  toolbar.classList.remove("more-open");
+  more.setAttribute("aria-expanded", "false");
+  secondary.forEach((el, i) =>
+    compact.matches ? extra.append(el) : anchors[i].after(el)
+  );
+  $$(".tool-group", toolbar).forEach((group) => {
+    group.hidden = !group.querySelector("button, output");
+  });
+}
+more.addEventListener("click", () => {
+  const open = toolbar.classList.toggle("more-open");
+  more.setAttribute("aria-expanded", String(open));
+});
+compact.addEventListener
+  ? compact.addEventListener("change", syncToolbar)
+  : compact.addListener(syncToolbar);
+syncToolbar();

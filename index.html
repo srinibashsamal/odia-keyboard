@@ -400,7 +400,7 @@
               id="fontSizeOut"
               aria-live="polite"
               aria-label="Font size"
-              >22</output
+              >18</output
             >
             <button
               type="button"
@@ -453,7 +453,7 @@
           <div class="ph-status">
             <span class="ph-dot" aria-hidden="true"></span>
             <span
-              ><strong>Phonetic (Odilish) on </strong
+              ><strong>Phonetic on </strong
               ><span class="ph-hint-text">
                 · type Roman letters, e.g. <code id="phExample">yaahaa</code> →
                 <span lang="or" id="phExampleOut">ଯାହା</span></span
@@ -628,7 +628,7 @@
           >
         </div>
         <ul class="footer-meta" aria-label="Application information">
-          <li>v2.0</li>
+          <li>v4.0</li>
           <!-- change this date by hand on each release -->
           <li>Last updated <time datetime="2026-12-10">10 Dec 2026</time></li>
           <li>Srinibash</li>
@@ -683,6 +683,14 @@
           Explore some conjuncts with example words. Expand a section to see its
           groups.
         </p>
+        <label for="conjSearch">Search conjuncts</label>
+        <input
+          id="conjSearch"
+          type="search"
+          placeholder="Consonant, conjunct or example word"
+          autocomplete="off"
+        />
+        <p id="conjEmpty" hidden role="status">No matching conjuncts.</p>
         <div class="conj-list" id="conjList"></div>
         <h3>Things to keep in mind</h3>
         <ul>

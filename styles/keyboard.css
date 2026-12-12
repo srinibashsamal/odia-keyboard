@@ -452,3 +452,41 @@ button.conj-result:focus-visible {
     font-size: 11px;
   }
 }
+
+#conjSearch {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+@media (max-width: 700px) {
+  .action-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--surface);
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  }
+  .key .k-hint {
+    font-size: 11px;
+  }
+  .key-grid.vargas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .key-action,
+  .key-space {
+    min-width: 0;
+  }
+  .conj-list summary {
+    flex-wrap: wrap;
+  }
+  .conj-parts {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -318,3 +318,29 @@ function renderConjuncts() {
     root.append(lv);
   });
 }
+
+$("#conjSearch").addEventListener("input", (e) => {
+  const q = e.target.value.trim().normalize("NFC").toLowerCase();
+  let total = 0;
+  $$(".conj-level").forEach((level) => {
+    let count = 0;
+    $$(".conj-group", level).forEach((group) => {
+      let matches = 0;
+      $$(".conj-item", group).forEach((item) => {
+        const show = item.textContent
+          .normalize("NFC")
+          .toLowerCase()
+          .includes(q);
+        item.hidden = !show;
+        if (show) matches++;
+      });
+      group.hidden = !matches;
+      if (q && matches) group.open = true;
+      count += matches;
+    });
+    level.hidden = !count;
+    if (q && count) level.open = true;
+    total += count;
+  });
+  $("#conjEmpty").hidden = total > 0;
+});
