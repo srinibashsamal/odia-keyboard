@@ -453,6 +453,47 @@ button.conj-result:focus-visible {
   }
 }
 
+.tab-nav {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.tab-nav .tabs {
+  flex: 1;
+  min-width: 0;
+  scroll-behavior: smooth;
+}
+.tab-arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: opacity var(--dur), background var(--dur);
+}
+.tab-arrow:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.tab-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.tab-arrow .icon {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-nav .tabs {
+    scroll-behavior: auto;
+  }
+}
 #conjSearch {
   display: block;
   width: 100%;

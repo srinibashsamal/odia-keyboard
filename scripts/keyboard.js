@@ -120,10 +120,13 @@ function selectTab(id, focus = false) {
     const on = t.dataset.tab === id;
     t.setAttribute("aria-selected", String(on));
     t.tabIndex = on ? 0 : -1;
-    if (on && focus) t.focus();
+    if (on && focus) t.focus({ preventScroll: true });
     if (on) {
       // scroll the tab strip only, not the page
-      const l = t.offsetLeft - tabsEl.offsetLeft,
+      const l =
+          t.getBoundingClientRect().left -
+          tabsEl.getBoundingClientRect().left +
+          tabsEl.scrollLeft,
         r = l + t.offsetWidth;
       if (l < tabsEl.scrollLeft) tabsEl.scrollLeft = l - 8;
       else if (r > tabsEl.scrollLeft + tabsEl.clientWidth)
@@ -318,6 +321,47 @@ function renderConjuncts() {
     root.append(lv);
   });
 }
+
+// Scroll category tabs without moving the page or changing selection.
+const tabNav = document.createElement("div");
+tabNav.className = "tab-nav";
+tabsEl.before(tabNav);
+function tabArrow(direction) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "tab-arrow";
+  b.setAttribute(
+    "aria-label",
+    direction < 0 ? "Scroll categories left" : "Scroll categories right"
+  );
+  b.setAttribute("aria-controls", tabsEl.id);
+  b.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${
+    direction < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"
+  }"/></svg>`;
+  b.addEventListener("click", () =>
+    tabsEl.scrollBy({
+      left: direction * Math.max(60, tabsEl.clientWidth * 0.7),
+    })
+  );
+  return b;
+}
+const tabPrev = tabArrow(-1),
+  tabNext = tabArrow(1);
+tabNav.append(tabPrev, tabsEl, tabNext);
+function updateTabArrows() {
+  if (!tabNav.clientWidth) return;
+  const overflow = tabsEl.scrollWidth > tabNav.clientWidth + 1;
+  tabPrev.hidden = tabNext.hidden = !overflow;
+  tabPrev.disabled = tabsEl.scrollLeft <= 1;
+  tabNext.disabled =
+    tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 1;
+}
+tabsEl.addEventListener("scroll", updateTabArrows, { passive: true });
+window.addEventListener("resize", updateTabArrows);
+if ("ResizeObserver" in window)
+  new ResizeObserver(updateTabArrows).observe(tabNav);
+if (document.fonts) document.fonts.ready.then(updateTabArrows);
+requestAnimationFrame(updateTabArrows);
 
 $("#conjSearch").addEventListener("input", (e) => {
   const q = e.target.value.trim().normalize("NFC").toLowerCase();

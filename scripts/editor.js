@@ -378,7 +378,6 @@ document.addEventListener("selectionchange", () => {
   if (comp && !compValid()) endComposition();
 });
 
-// Flush pending text before leaving the page.
 function flushSave() {
   if (!saveTimer) return;
   clearTimeout(saveTimer);

@@ -1,6 +1,6 @@
 // caches the app files so it works offline.
 // bump CACHE on every release, otherwise visitors keep the old files
-const CACHE = "odia-keyboard-v4";
+const CACHE = "odia-keyboard-v5";
 const ASSETS = [
   "./",
   "./index.html",

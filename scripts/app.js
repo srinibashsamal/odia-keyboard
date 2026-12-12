@@ -418,19 +418,29 @@ editHistory.reset();
 updateStats();
 saveState.textContent = "Saved locally";
 
-// Keep frequent actions visible on narrow screens without duplicating controls.
 const toolbar = $(".toolbar");
 const more = document.createElement("button");
 more.type = "button";
 more.className = "tool-btn mobile-more";
-more.textContent = "More";
+more.innerHTML =
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
+more.setAttribute("aria-label", "More editor tools");
+more.title = "More editor tools";
 more.setAttribute("aria-expanded", "false");
 const extra = document.createElement("div");
 extra.className = "mobile-extra";
 extra.id = "mobileExtra";
 more.setAttribute("aria-controls", extra.id);
-toolbar.append(more, extra);
-const secondary = [
+const primary = document.createElement("div");
+primary.className = "mobile-primary";
+toolbar.append(primary, extra);
+const tools = [
+  "phonetic",
+  "undo",
+  "redo",
+  "copy",
+  "paste",
+  "download",
   "cut",
   "selectAll",
   "clear",
@@ -442,8 +452,8 @@ const secondary = [
   "toggleSysKb",
   "focusMode",
 ].map((a) => toolbar.querySelector(`[data-action="${a}"]`));
-secondary.splice(6, 0, fontOut);
-const anchors = secondary.map((el) => {
+tools.splice(12, 0, fontOut);
+const anchors = tools.map((el) => {
   const marker = document.createComment("tool");
   el.before(marker);
   return marker;
@@ -452,9 +462,12 @@ const compact = matchMedia("(max-width: 700px)");
 function syncToolbar() {
   toolbar.classList.remove("more-open");
   more.setAttribute("aria-expanded", "false");
-  secondary.forEach((el, i) =>
-    compact.matches ? extra.append(el) : anchors[i].after(el)
+  tools.forEach((el, i) =>
+    compact.matches
+      ? (i < 6 ? primary : extra).append(el)
+      : anchors[i].after(el)
   );
+  primary.append(more);
   $$(".tool-group", toolbar).forEach((group) => {
     group.hidden = !group.querySelector("button, output");
   });
@@ -467,3 +480,64 @@ compact.addEventListener
   ? compact.addEventListener("change", syncToolbar)
   : compact.addListener(syncToolbar);
 syncToolbar();
+
+// Display the latest repository commit date.
+async function updateLastUpdated() {
+  const el = document.getElementById("lastUpdated");
+  if (!el) return;
+
+  const CACHE_KEY = "odia-keyboard-last-updated";
+  const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+  const formatDate = (iso) => {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+
+    el.dateTime = date.toISOString().slice(0, 10);
+    el.textContent = date.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    return iso;
+  };
+
+  // 1. Try cache first (show immediately, then decide whether to refresh)
+  let cached = null;
+  try {
+    cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (cached?.date) {
+      formatDate(cached.date);
+      if (Date.now() - (cached.checkedAt ?? 0) < CACHE_TTL) return;
+    }
+  } catch {
+    // ignore corrupt / unavailable storage
+  }
+
+  if (!navigator.onLine) return;
+
+  // 2. Fetch latest commit
+  try {
+    const res = await fetch(
+      "https://api.github.com/repos/srinibashsamal/odia-keyboard/commits?per_page=1",
+      { cache: "no-cache" }
+    );
+    if (!res.ok) return;
+
+    const [commit] = await res.json();
+    const date = commit?.commit?.committer?.date;
+    if (!date || Number.isNaN(Date.parse(date))) return;
+
+    formatDate(date);
+
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ date, checkedAt: Date.now() })
+    );
+  } catch {
+    // keep whatever is already displayed
+  }
+}
+
+updateLastUpdated();
