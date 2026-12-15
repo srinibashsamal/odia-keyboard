@@ -10,7 +10,7 @@ permissions:
   pages: write
   id-token: write
 
-# let a running deploy finish, skip anything queued in between
+# Let a running deployment finish, skipping intermediate queued deployments
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -20,17 +20,30 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # new cache name per deploy, so the SW drops the old precache on activate
-      - name: Stamp service worker cache
+      # Synchronize service worker cache and application version
+      - name: Stamp application version and cache
+        shell: bash
         run: |
+          set -euo pipefail
+
           VERSION="${GITHUB_SHA::7}"
+
           sed -i -E "s/^const CACHE = \"odia-keyboard-[^\"]*\";/const CACHE = \"odia-keyboard-${VERSION}\";/" sw.js
-          grep -q "odia-keyboard-${VERSION}" sw.js
+
+          sed -i -E "s/^const APP_VERSION = \"[^\"]*\";/const APP_VERSION = \"${VERSION}\";/" scripts/app.js
+
+          grep -Fx "const CACHE = \"odia-keyboard-${VERSION}\";" sw.js
+          grep -Fx "const APP_VERSION = \"${VERSION}\";" scripts/app.js
+
+          echo "Application version: v.${VERSION}"
+          echo "Service worker cache: odia-keyboard-${VERSION}"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
