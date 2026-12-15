@@ -22,15 +22,15 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
-      // bypass the HTTP cache so the new precache never picks up stale files
       .then((cache) =>
-        cache.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))
+        cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" })))
       )
-      .then(() => self.skipWaiting())
   );
 });
-
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING")
+    event.waitUntil(self.skipWaiting());
+});
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
@@ -45,33 +45,26 @@ self.addEventListener("activate", (event) => {
       .then(() => self.clients.claim())
   );
 });
-
-// stale-while-revalidate, same-origin GETs only (fonts + GitHub API go straight to network)
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin)
     return;
-
-  const isPage = req.mode === "navigate";
-
-  const fetched = fetch(req).then((res) => {
-    if (res.ok) {
-      const clone = res.clone();
-      caches.open(CACHE).then((cache) => cache.put(req, clone));
-    }
-    return res;
-  });
-  event.waitUntil(fetched.catch(() => {}));
-
   event.respondWith(
-    caches
-      .match(req, { ignoreSearch: isPage })
-      .then(
-        (cached) =>
-          cached ||
-          fetched.catch(() =>
-            isPage ? caches.match("./index.html") : Response.error()
-          )
-      )
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(req, {
+        ignoreSearch: req.mode === "navigate",
+      });
+      if (cached) return cached;
+      if (req.mode === "navigate") {
+        const shell = await cache.match("./index.html");
+        if (
+          shell &&
+          new URL(req.url).pathname ===
+            new URL(self.registration.scope).pathname
+        )
+          return shell;
+      }
+      return fetch(req);
+    })
   );
 });

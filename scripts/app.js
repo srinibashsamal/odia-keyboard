@@ -117,25 +117,37 @@ function exportHeader() {
 }
 
 // strip our own header when an exported file is imported back
-function exportFooter(text) {
-  const { chars, letters, words, lines, conjuncts } = textStats(text);
-  return [
-    "",
-    "",
-    META_RULE,
-    "Text Statistics",
-    "-".repeat(59),
-    `Characters   : ${chars}`,
-    `Odia letters : ${letters}`,
-    `Words        : ${words}`,
-    `Lines        : ${lines}`,
-    `Conjuncts    : ${conjuncts} (approx.)`,
-    "",
-    "Encoding     : UTF-8 with BOM",
-    "Format       : Plain text (.txt)",
-    "Unicode      : Supported",
-    META_RULE,
-  ].join("\n");
+function downloadMetadataEnabled() {
+  return store.get(
+    "exportMetadata",
+    store.get("exportStats", true) && store.get("exportEncoding", true)
+  );
+}
+function exportFooter(
+  text,
+  stats = downloadMetadataEnabled(),
+  encoding = stats
+) {
+  if (!stats && !encoding) return "";
+  const lines = ["", "", META_RULE, "Text Statistics", "-".repeat(59)];
+  if (stats) {
+    const t = textStats(text);
+    lines.push(
+      `Characters   : ${t.chars}`,
+      `Odia letters : ${t.letters}`,
+      `Words        : ${t.words}`,
+      `Lines        : ${t.lines}`,
+      `Conjuncts    : ${t.conjuncts} (approx.)`
+    );
+  }
+  if (encoding)
+    lines.push(
+      "",
+      "Encoding     : UTF-8 with BOM",
+      "Format       : Plain text (.txt)",
+      "Unicode      : Supported"
+    );
+  return lines.concat(META_RULE).join("\n");
 }
 function stripExportHeader(t) {
   if (
@@ -143,13 +155,23 @@ function stripExportHeader(t) {
     !t.includes("Tool      : " + EXPORT_META.tool)
   )
     return t;
-  const marker = "\n" + META_RULE + "\n";
-  const end = t.indexOf(marker);
+  const marker = "\n" + META_RULE + "\n",
+    end = t.indexOf(marker);
   if (end === -1) return t;
   const body = t.slice(end + marker.length).replace(/^\n/, "");
-  const footer = body.lastIndexOf("\n\n" + META_RULE + "\nText Statistics\n");
-  if (footer >= 0 && body.slice(footer) === exportFooter(body.slice(0, footer)))
-    return body.slice(0, footer);
+  const at = body.lastIndexOf("\n\n" + META_RULE + "\nText Statistics\n");
+  if (at >= 0) {
+    const text = body.slice(0, at),
+      footer = body.slice(at);
+    if (
+      [
+        [true, true],
+        [true, false],
+        [false, true],
+      ].some(([a, b]) => footer === exportFooter(text, a, b))
+    )
+      return text;
+  }
   return body;
 }
 
@@ -694,7 +716,8 @@ function applyWritingPrefs() {
 }
 function syncPrefs() {
   $("#prefHints").value = store.get("hintMode", "latin");
-  $("#prefRecent").checked = store.get("showRecent", true);
+  $("#prefRecent").checked = recentEnabled();
+  $("#prefExportMetadata").checked = downloadMetadataEnabled();
   prefFont.value = fontSize;
   $("#prefFontValue").textContent = fontSize + "px";
   prefSpacing.value = store.get("spacing", "auto");
@@ -755,9 +778,12 @@ $("#prefHints").addEventListener("change", (e) => {
   refreshKeyboardHints();
 });
 $("#prefRecent").addEventListener("change", (e) => {
-  store.set("showRecent", e.target.checked);
+  store.set("showRecentPanel", e.target.checked);
   renderRecent();
 });
+$("#prefExportMetadata").addEventListener("change", (e) =>
+  store.set("exportMetadata", e.target.checked)
+);
 $("#prefsReset").addEventListener("click", () => {
   store.set("font.mobile.v2", 14);
   store.set("font.desktop.v2", 18);
@@ -769,7 +795,8 @@ $("#prefsReset").addEventListener("click", () => {
   store.set("composePreview", true);
   store.set("layout", "stack");
   store.set("hintMode", "latin");
-  store.set("showRecent", true);
+  store.set("showRecentPanel", true);
+  store.set("exportMetadata", true);
   refreshKeyboardHints();
   applyWritingPrefs();
   syncPrefs();
@@ -838,3 +865,82 @@ if (!store.get("introDismissed", false)) {
 }
 
 renderRecent();
+
+const APP_VERSION = "dev";
+const versionLink = $("#appVersion");
+versionLink.textContent = "v." + APP_VERSION;
+if (/^[a-f0-9]{7,40}$/.test(APP_VERSION)) {
+  versionLink.href =
+    "https://github.com/srinibashsamal/odia-keyboard/commit/" + APP_VERSION;
+  versionLink.target = "_blank";
+  versionLink.rel = "noopener noreferrer";
+}
+function updateNetworkStatus() {
+  const online = navigator.onLine;
+  $("#networkStatus").classList.toggle("offline", !online);
+  $("#networkStatus").title = online
+    ? "Online (network reported by browser)"
+    : "Offline";
+  $("#networkText").textContent = online ? "Online" : "Offline";
+}
+window.addEventListener("online", updateNetworkStatus);
+window.addEventListener("offline", updateNetworkStatus);
+updateNetworkStatus();
+if ("serviceWorker" in navigator) {
+  let requestedUpdate = false;
+  const notice = $("#updateNotice"),
+    status = $("#updateStatus"),
+    button = $("#updateNow");
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!requestedUpdate) return;
+    requestedUpdate = false;
+    if (store.set("text", editor.value)) location.reload();
+    else {
+      status.textContent =
+        "Could not save your text. Copy or download before reloading.";
+      button.disabled = false;
+    }
+  });
+  window.addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("./sw.js");
+      let dismissed = null;
+      const show = () => {
+        if (
+          reg.waiting &&
+          navigator.serviceWorker.controller &&
+          reg.waiting !== dismissed
+        ) {
+          notice.hidden = false;
+          button.disabled = false;
+          status.textContent = "";
+        }
+      };
+      const watch = (worker) => {
+        if (worker) worker.addEventListener("statechange", show);
+      };
+      watch(reg.installing);
+      show();
+      reg.addEventListener("updatefound", () => watch(reg.installing));
+      $("#updateLater").addEventListener("click", () => {
+        dismissed = reg.waiting;
+        notice.hidden = true;
+      });
+      button.addEventListener("click", () => {
+        if (!reg.waiting) {
+          notice.hidden = true;
+          return;
+        }
+        if (!store.set("text", editor.value)) {
+          status.textContent =
+            "Could not save your text. Copy or download it before updating.";
+          return;
+        }
+        requestedUpdate = true;
+        button.disabled = true;
+        status.textContent = "Updating...";
+        reg.waiting.postMessage({ type: "SKIP_WAITING" });
+      });
+    } catch {}
+  });
+}

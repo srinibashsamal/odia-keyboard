@@ -148,7 +148,7 @@ function insertText(text, kind = "type") {
   endComposition();
   const { s, e } = currentSel();
   editor.setRangeText(text, s, e, "end");
-  if (kind === "type") rememberRecent(text, false);
+  if (kind === "type") rememberRecent(text);
   rememberSel();
   editHistory.push(kind);
   afterChange();
@@ -314,6 +314,11 @@ else window.addEventListener("resize", scheduleLines);
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(scheduleLines);
 
+const segmenter =
+  typeof Intl !== "undefined" && Intl.Segmenter
+    ? new Intl.Segmenter("or", { granularity: "grapheme" })
+    : null;
+
 let saveTimer;
 function afterChange(save = true) {
   updateStats();
@@ -349,8 +354,9 @@ function textStats(v) {
     letters: Array.from(v).filter(
       (c) => /[\u0B00-\u0B7F]/u.test(c) && /\p{L}/u.test(c)
     ).length,
-    words: (v.match(/[^\s।॥]+/g) || []).filter((w) => /[\p{L}\p{N}]/u.test(w))
-      .length,
+    words: (v.match(/[^\s\u0964\u0965]+/g) || []).filter((w) =>
+      /[\p{L}\p{N}]/u.test(w)
+    ).length,
     lines: v.split(/\r\n?|\n/).length,
     conjuncts: (
       v.match(/\u0B4D\u200D?[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71]/g) || []
@@ -358,17 +364,14 @@ function textStats(v) {
   };
 }
 function updateStats() {
-  const stats = textStats(editor.value);
-  for (const [key, value] of Object.entries(stats)) {
+  for (const [key, value] of Object.entries(textStats(editor.value)))
     $("#stat" + key[0].toUpperCase() + key.slice(1)).textContent =
       value.toLocaleString();
-  }
 }
 editor.addEventListener("input", (e) => {
   rememberSel();
   const t = e.inputType || "";
-  if (t === "insertText" || t === "insertCompositionText")
-    rememberRecent(e.data || "", true);
+  if (t === "insertText" && !e.isComposing) rememberRecent(e.data || "", true);
   const kind = t.startsWith("delete")
     ? "delete"
     : t === "insertFromPaste" || t === "insertFromDrop"

@@ -73,6 +73,7 @@ editor.addEventListener("beforeinput", (e) => {
       en = editor.selectionEnd;
     let to = s;
     if (!compValid()) {
+      endComposition();
       comp = { start: s, raw: "", out: "" };
       to = en;
     }

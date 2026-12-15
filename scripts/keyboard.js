@@ -212,8 +212,10 @@ function setKbVisible(on) {
   keyboardCard.classList.toggle("collapsed", !on);
   kbToggle.setAttribute("aria-expanded", String(on));
   $("span", kbToggle).textContent = on ? "Hide Keyboard" : "Show Keyboard";
-  kbToggle.dataset.tip = (on ? "Collapse" : "Expand") + " (Alt+K)";
+  kbToggle.setAttribute("aria-label", on ? "Hide Keyboard" : "Show Keyboard");
+  kbToggle.dataset.tip = (on ? "Hide Keyboard" : "Show Keyboard") + " (Alt+K)";
   store.set("kbVisible", on);
+  syncRecentToggle();
 }
 kbToggle.addEventListener("click", () =>
   setKbVisible(kbToggle.getAttribute("aria-expanded") !== "true")
@@ -386,57 +388,130 @@ function keyboardHint(k) {
   if (store.get("hintMode", "latin") !== "scheme" || !PH) return k.hint;
   const g = PH.guide(phScheme);
   for (const row of [...g.vowels, ...g.consonants, ...g.signs, ...g.punct]) {
-    if (row.odia === k.ch || row.matra === k.ch) return row.roman.join(" / ");
+    if (row.odia === k.ch || row.matra === k.ch) return row.roman[0];
   }
-  if (k.ch.includes("\u0B4D") && !k.combining) {
-    const parts = k.ch.split("\u0B4D");
+  const parts = k.ch.split("\u0B4D");
+  if (parts.length > 1) {
     const tokens = parts.map(
       (c) => g.consonants.find((r) => r.odia === c)?.roman[0]
     );
-    if (tokens.every(Boolean)) {
-      const raw = tokens.join("");
-      if (PH.convert(raw, phScheme) === k.ch) return raw;
-    }
+    if (tokens.every(Boolean) && PH.convert(tokens.join(""), phScheme) === k.ch)
+      return tokens.join("");
   }
   return "";
 }
-const recentPanel = $("#recentPanel");
-const recentKeys = $("#recentKeys");
-const savedRecent = store.get("recentChars", []);
-let recentChars = Array.isArray(savedRecent)
-  ? savedRecent
-      .filter(
-        (c) =>
-          typeof c === "string" && c.length <= 32 && /[\u0B00-\u0B7F]/.test(c)
-      )
-      .slice(0, 12)
-  : [];
-recentPanel.open = store.get("recentOpen", true);
-recentPanel.addEventListener("toggle", () =>
-  store.set("recentOpen", recentPanel.open)
+function readCharacters(key, limit) {
+  const values = store.get(key, []);
+  return Array.isArray(values)
+    ? [
+        ...new Set(
+          values.filter(
+            (c) =>
+              typeof c === "string" &&
+              c.length <= 64 &&
+              /[\u0B00-\u0B7F]/.test(c)
+          )
+        ),
+      ].slice(0, limit)
+    : [];
+}
+let recentChars = readCharacters("recentChars", 12);
+let favoriteChars = readCharacters("favoriteChars", 100);
+const recentPanel = $("#recentPanel"),
+  recentToggle = $("#recentToggle"),
+  recentContent = $("#recentContent"),
+  recentKeys = $("#recentKeys");
+function recentEnabled() {
+  return store.get(
+    "showRecentPanel",
+    store.get("showRecent", true) || store.get("showFavorites", true)
+  );
+}
+function syncRecentToggle() {
+  recentToggle.hidden =
+    !recentEnabled() || kbToggle.getAttribute("aria-expanded") !== "true";
+}
+function setRecentOpen(on) {
+  recentToggle.setAttribute("aria-expanded", String(on));
+  recentToggle.title = on
+    ? "Collapse favorites and recent"
+    : "Expand favorites and recent";
+  recentToggle.setAttribute("aria-label", recentToggle.title);
+  recentContent.inert = !on;
+  recentContent.classList.toggle("closed", !on);
+  store.set("recentOpen", on);
+}
+recentToggle.addEventListener("click", () =>
+  setRecentOpen(recentToggle.getAttribute("aria-expanded") !== "true")
 );
+setRecentOpen(store.get("recentOpen", true));
 function renderRecent() {
-  recentPanel.hidden = !store.get("showRecent", true);
+  recentPanel.hidden = !recentEnabled();
+  syncRecentToggle();
+  const scroll = recentKeys.scrollLeft;
+  const entries = [
+    ...favoriteChars,
+    ...recentChars.filter((c) => !favoriteChars.includes(c)),
+  ];
   recentKeys.replaceChildren();
-  for (const ch of recentChars) {
+  for (const ch of entries) {
+    const wrap = document.createElement("div");
+    wrap.className = "recent-item";
     const k = GROUPS.flatMap((g) => g.keys).find((k) => k.ch === ch);
-    recentKeys.append(
+    wrap.append(
       makeKey(k || { ch, name: ch, hint: "", combining: /^\p{M}/u.test(ch) })
     );
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "pin-button";
+    pin.innerHTML =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3l5 5-4 2-3 5-5-5 5-3z"/><path d="M9 15l-6 6"/></svg>';
+    const pinned = favoriteChars.includes(ch);
+    pin.setAttribute("aria-pressed", String(pinned));
+    pin.setAttribute("aria-label", (pinned ? "Unpin " : "Pin ") + ch);
+    pin.title = pin.getAttribute("aria-label");
+    pin.addEventListener("click", () => {
+      if (!pinned && favoriteChars.length >= 100) {
+        toast("Favorites limit reached (100)");
+        return;
+      }
+      favoriteChars = pinned
+        ? favoriteChars.filter((c) => c !== ch)
+        : [...favoriteChars, ch];
+      if (pinned) {
+        recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
+        store.set("recentChars", recentChars);
+      }
+      store.set("favoriteChars", favoriteChars);
+      renderRecent();
+      const replacement = Array.from(
+        recentKeys.querySelectorAll(".pin-button")
+      ).find(
+        (b) =>
+          b.getAttribute("aria-label") === (pinned ? "Pin " : "Unpin ") + ch
+      );
+      if (replacement) {
+        replacement.focus({ preventScroll: true });
+        replacement.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    });
+    wrap.append(pin);
+    recentKeys.append(wrap);
   }
-  if (!recentChars.length)
+  if (!entries.length)
     recentKeys.textContent = "Recently typed characters appear here.";
+  recentKeys.scrollLeft = scroll;
 }
-function rememberRecent(text, split) {
+function rememberRecent(text, split = false) {
   const units = split
     ? text.match(
-        /[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?(?:\u0B4D[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?)*|[\u0B00-\u0B7F]/g
+        /[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?(?:\u0B4D\u200D?[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?)*|[\u0B00-\u0B7F]/g
       ) || []
     : [text];
-  for (const ch of units) {
-    if (!ch || ch.length > 32 || !/[\u0B00-\u0B7F]/.test(ch)) continue;
-    recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
-  }
+  if (!units.some((ch) => /[\u0B00-\u0B7F]/.test(ch))) return;
+  for (const ch of units)
+    if (ch.length <= 64 && /[\u0B00-\u0B7F]/.test(ch))
+      recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
   store.set("recentChars", recentChars);
   renderRecent();
 }
