@@ -26,10 +26,11 @@ function makeKey(k) {
   g.className = "k-glyph";
   g.textContent = k.combining ? DC + k.ch : k.ch;
   b.appendChild(g);
-  if (k.hint) {
+  const hint = keyboardHint(k);
+  if (hint) {
     const h = document.createElement("span");
     h.className = "k-hint";
-    h.textContent = k.hint;
+    h.textContent = hint;
     h.setAttribute("lang", "en");
     b.appendChild(h);
   }
@@ -210,7 +211,7 @@ function stopRepeat() {
 function setKbVisible(on) {
   keyboardCard.classList.toggle("collapsed", !on);
   kbToggle.setAttribute("aria-expanded", String(on));
-  $("span", kbToggle).textContent = on ? "Hide" : "Show";
+  $("span", kbToggle).textContent = on ? "Hide Keyboard" : "Show Keyboard";
   kbToggle.dataset.tip = (on ? "Collapse" : "Expand") + " (Alt+K)";
   store.set("kbVisible", on);
 }
@@ -380,3 +381,67 @@ $("#conjSearch").addEventListener("input", (e) => {
   });
   $("#conjEmpty").hidden = total > 0;
 });
+
+function keyboardHint(k) {
+  if (store.get("hintMode", "latin") !== "scheme" || !PH) return k.hint;
+  const g = PH.guide(phScheme);
+  for (const row of [...g.vowels, ...g.consonants, ...g.signs, ...g.punct]) {
+    if (row.odia === k.ch || row.matra === k.ch) return row.roman.join(" / ");
+  }
+  if (k.ch.includes("\u0B4D") && !k.combining) {
+    const parts = k.ch.split("\u0B4D");
+    const tokens = parts.map(
+      (c) => g.consonants.find((r) => r.odia === c)?.roman[0]
+    );
+    if (tokens.every(Boolean)) {
+      const raw = tokens.join("");
+      if (PH.convert(raw, phScheme) === k.ch) return raw;
+    }
+  }
+  return "";
+}
+const recentPanel = $("#recentPanel");
+const recentKeys = $("#recentKeys");
+const savedRecent = store.get("recentChars", []);
+let recentChars = Array.isArray(savedRecent)
+  ? savedRecent
+      .filter(
+        (c) =>
+          typeof c === "string" && c.length <= 32 && /[\u0B00-\u0B7F]/.test(c)
+      )
+      .slice(0, 12)
+  : [];
+recentPanel.open = store.get("recentOpen", true);
+recentPanel.addEventListener("toggle", () =>
+  store.set("recentOpen", recentPanel.open)
+);
+function renderRecent() {
+  recentPanel.hidden = !store.get("showRecent", true);
+  recentKeys.replaceChildren();
+  for (const ch of recentChars) {
+    const k = GROUPS.flatMap((g) => g.keys).find((k) => k.ch === ch);
+    recentKeys.append(
+      makeKey(k || { ch, name: ch, hint: "", combining: /^\p{M}/u.test(ch) })
+    );
+  }
+  if (!recentChars.length)
+    recentKeys.textContent = "Recently typed characters appear here.";
+}
+function rememberRecent(text, split) {
+  const units = split
+    ? text.match(
+        /[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?(?:\u0B4D[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71](?:\u0B3C)?)*|[\u0B00-\u0B7F]/g
+      ) || []
+    : [text];
+  for (const ch of units) {
+    if (!ch || ch.length > 32 || !/[\u0B00-\u0B7F]/.test(ch)) continue;
+    recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
+  }
+  store.set("recentChars", recentChars);
+  renderRecent();
+}
+function refreshKeyboardHints() {
+  const tab = $(".tab[aria-selected='true']");
+  if (tab) renderSections(tab.dataset.tab);
+  renderRecent();
+}

@@ -522,9 +522,12 @@
           </button>
           <div id="statsDetails" class="stats-details">
             <span><strong id="statChars">0</strong> characters</span>
-            <span><strong id="statLetters">0</strong> letters</span>
+            <span><strong id="statLetters">0</strong> Odia letters</span>
             <span><strong id="statWords">0</strong> words</span>
             <span><strong id="statLines">1</strong> lines</span>
+            <span
+              ><strong id="statConjuncts">0</strong> conjuncts (approx.)</span
+            >
           </div>
           <span class="save-state" id="saveState" role="status"
             >Saved locally</span
@@ -546,9 +549,9 @@
               type="button"
               class="chip"
               id="labelsToggle"
-              aria-label="Toggle Latin hints"
+              aria-label="Toggle keyboard hints"
               aria-pressed="true"
-              data-tip="Show/hide Latin hints"
+              data-tip="Show/hide keyboard hints"
             >
               <svg class="icon"><use href="#i-tag" /></svg><span>Hints</span>
             </button>
@@ -568,6 +571,10 @@
         </div>
 
         <div id="kbBody" class="kb-body">
+          <details id="recentPanel" open>
+            <summary>Recent characters</summary>
+            <div id="recentKeys" class="recent-keys"></div>
+          </details>
           <div
             class="tabs"
             role="tablist"
@@ -643,7 +650,15 @@
         </div>
         <ul class="footer-meta" aria-label="Application information">
           <li>Last updated on <time id="lastUpdated">—</time></li>
-          <li>Srinibash</li>
+          <li>
+            <a
+              class="footer-author"
+              href="https://x.com/srinibash_samal"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Srinibash</a
+            >
+          </li>
           <li>
             <a
               class="footer-gh"
@@ -889,6 +904,16 @@
             <option value="split">Side by side</option>
           </select></label
         >
+        <label
+          >Keyboard hints
+          <select id="prefHints">
+            <option value="latin">Latin (Default)</option>
+            <option value="scheme">Selected phonetic scheme</option>
+          </select></label
+        >
+        <label
+          >Show recent characters <input id="prefRecent" type="checkbox"
+        /></label>
         <p class="muted">Fonts depend on browser and device availability.</p>
 
         <button type="button" class="chip" id="prefsReset">

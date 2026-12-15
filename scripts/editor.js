@@ -148,6 +148,7 @@ function insertText(text, kind = "type") {
   endComposition();
   const { s, e } = currentSel();
   editor.setRangeText(text, s, e, "end");
+  if (kind === "type") rememberRecent(text, false);
   rememberSel();
   editHistory.push(kind);
   afterChange();
@@ -313,11 +314,6 @@ else window.addEventListener("resize", scheduleLines);
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(scheduleLines);
 
-const segmenter =
-  typeof Intl !== "undefined" && Intl.Segmenter
-    ? new Intl.Segmenter("or", { granularity: "grapheme" })
-    : null;
-
 let saveTimer;
 function afterChange(save = true) {
   updateStats();
@@ -347,26 +343,32 @@ function scheduleSave() {
   }, 400);
 }
 
-function updateStats() {
-  const v = editor.value;
-  const chars = Array.from(v).length;
-  // aksharas (grapheme clusters), not code points
-  const letters = segmenter
-    ? Array.from(segmenter.segment(v)).filter((x) =>
-        /[\u0B00-\u0B7F\p{L}\p{N}]/u.test(x.segment)
-      ).length
-    : (v.match(/[\u0B05-\u0B39\u0B5C-\u0B61\u0B71]/g) || []).length;
-  const words = (v.trim().match(/[^\s।॥]+/g) || []).length;
-  const lines = v === "" ? 1 : v.split("\n").length;
-  $("#statChars").textContent = chars.toLocaleString();
-  $("#statLetters").textContent = letters.toLocaleString();
-  $("#statWords").textContent = words.toLocaleString();
-  $("#statLines").textContent = lines.toLocaleString();
+function textStats(v) {
+  return {
+    chars: Array.from(v).length,
+    letters: Array.from(v).filter(
+      (c) => /[\u0B00-\u0B7F]/u.test(c) && /\p{L}/u.test(c)
+    ).length,
+    words: (v.match(/[^\s।॥]+/g) || []).filter((w) => /[\p{L}\p{N}]/u.test(w))
+      .length,
+    lines: v.split(/\r\n?|\n/).length,
+    conjuncts: (
+      v.match(/\u0B4D\u200D?[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71]/g) || []
+    ).length,
+  };
 }
-
+function updateStats() {
+  const stats = textStats(editor.value);
+  for (const [key, value] of Object.entries(stats)) {
+    $("#stat" + key[0].toUpperCase() + key.slice(1)).textContent =
+      value.toLocaleString();
+  }
+}
 editor.addEventListener("input", (e) => {
   rememberSel();
   const t = e.inputType || "";
+  if (t === "insertText" || t === "insertCompositionText")
+    rememberRecent(e.data || "", true);
   const kind = t.startsWith("delete")
     ? "delete"
     : t === "insertFromPaste" || t === "insertFromDrop"

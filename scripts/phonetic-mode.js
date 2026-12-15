@@ -29,6 +29,7 @@ function compValid() {
 }
 
 function endComposition() {
+  if (comp && comp.out) rememberRecent(comp.out, true);
   comp = null;
   updateCompose();
 }
@@ -98,6 +99,7 @@ function revertComposition() {
   if (!phOn || !compValid() || !comp.raw) return false;
   const raw = comp.raw;
   editor.setRangeText(raw, comp.start, comp.start + comp.out.length, "end");
+  comp = null;
   endComposition();
   rememberSel();
   editHistory.push("revert");
@@ -127,6 +129,7 @@ function setScheme(id) {
   $("#phExampleOut").textContent = PH ? PH.convert(ex, id) : "";
   endComposition();
   renderGuide();
+  refreshKeyboardHints();
 }
 
 function setGuide(open) {

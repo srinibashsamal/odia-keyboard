@@ -23,6 +23,10 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(ASSETS))
+      // bypass the HTTP cache so the new precache never picks up stale files
+      .then((cache) =>
+        cache.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))
+      )
       .then(() => self.skipWaiting())
   );
 });

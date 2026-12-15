@@ -85,7 +85,7 @@ const EXPORT_META = {
   tool: "https://srinibashsamal.github.io/odia-keyboard/",
   source: "https://github.com/srinibashsamal/odia-keyboard",
 };
-const META_RULE = "=".repeat(46);
+const META_RULE = "=".repeat(59);
 
 // gives something like "2026-12-09 19:38:56 IST (UTC+5:30)"
 function generatedStamp(d = new Date()) {
@@ -117,11 +117,40 @@ function exportHeader() {
 }
 
 // strip our own header when an exported file is imported back
+function exportFooter(text) {
+  const { chars, letters, words, lines, conjuncts } = textStats(text);
+  return [
+    "",
+    "",
+    META_RULE,
+    "Text Statistics",
+    "-".repeat(59),
+    `Characters   : ${chars}`,
+    `Odia letters : ${letters}`,
+    `Words        : ${words}`,
+    `Lines        : ${lines}`,
+    `Conjuncts    : ${conjuncts} (approx.)`,
+    "",
+    "Encoding     : UTF-8 with BOM",
+    "Format       : Plain text (.txt)",
+    "Unicode      : Supported",
+    META_RULE,
+  ].join("\n");
+}
 function stripExportHeader(t) {
-  if (!t.startsWith("Generated : ")) return t;
+  if (
+    !t.startsWith("Generated : ") ||
+    !t.includes("Tool      : " + EXPORT_META.tool)
+  )
+    return t;
   const marker = "\n" + META_RULE + "\n";
   const end = t.indexOf(marker);
-  return end === -1 ? t : t.slice(end + marker.length).replace(/^\n/, "");
+  if (end === -1) return t;
+  const body = t.slice(end + marker.length).replace(/^\n/, "");
+  const footer = body.lastIndexOf("\n\n" + META_RULE + "\nText Statistics\n");
+  if (footer >= 0 && body.slice(footer) === exportFooter(body.slice(0, footer)))
+    return body.slice(0, footer);
+  return body;
 }
 
 const actions = {
@@ -185,9 +214,12 @@ const actions = {
 
   download() {
     if (!editor.value) return toast("Nothing to export");
-    const blob = new Blob(["\uFEFF" + exportHeader() + editor.value], {
-      type: "text/plain;charset=utf-8",
-    });
+    const blob = new Blob(
+      ["\uFEFF" + exportHeader() + editor.value + exportFooter(editor.value)],
+      {
+        type: "text/plain;charset=utf-8",
+      }
+    );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `odia-text-${timestamp()}.txt`;
@@ -661,6 +693,8 @@ function applyWritingPrefs() {
   scheduleLines();
 }
 function syncPrefs() {
+  $("#prefHints").value = store.get("hintMode", "latin");
+  $("#prefRecent").checked = store.get("showRecent", true);
   prefFont.value = fontSize;
   $("#prefFontValue").textContent = fontSize + "px";
   prefSpacing.value = store.get("spacing", "auto");
@@ -716,6 +750,14 @@ prefLayout.addEventListener("change", () => {
   store.set("layout", prefLayout.value);
   applyWritingPrefs();
 });
+$("#prefHints").addEventListener("change", (e) => {
+  store.set("hintMode", e.target.value);
+  refreshKeyboardHints();
+});
+$("#prefRecent").addEventListener("change", (e) => {
+  store.set("showRecent", e.target.checked);
+  renderRecent();
+});
 $("#prefsReset").addEventListener("click", () => {
   store.set("font.mobile.v2", 14);
   store.set("font.desktop.v2", 18);
@@ -726,6 +768,9 @@ $("#prefsReset").addEventListener("click", () => {
   store.set("spacing", "auto");
   store.set("composePreview", true);
   store.set("layout", "stack");
+  store.set("hintMode", "latin");
+  store.set("showRecent", true);
+  refreshKeyboardHints();
   applyWritingPrefs();
   syncPrefs();
 });
@@ -735,8 +780,13 @@ statsToggle.addEventListener("click", () => {
   const open = statsToggle.getAttribute("aria-expanded") !== "true";
   statsToggle.setAttribute("aria-expanded", String(open));
   $(".status-bar").classList.toggle("stats-open", open);
+  refreshCompactStats();
 });
 function refreshCompactStats() {
+  if (statsToggle.getAttribute("aria-expanded") === "true") {
+    statsToggle.textContent = "Hide stats";
+    return;
+  }
   statsToggle.textContent =
     $("#statWords").textContent +
     " words / " +
@@ -786,3 +836,5 @@ if (!store.get("introDismissed", false)) {
   hint.append(text, dismiss);
   $(".editor-card").append(hint);
 }
+
+renderRecent();

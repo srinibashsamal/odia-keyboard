@@ -535,3 +535,43 @@ button.conj-result:focus-visible {
   }
 }
 
+#recentPanel {
+  margin-bottom: 10px;
+  min-width: 0;
+}
+#recentPanel summary {
+  cursor: pointer;
+  color: var(--text-2);
+  padding: 6px;
+  font-size: 13px;
+}
+.recent-keys {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.recent-keys .key {
+  flex: 0 0 auto;
+  min-width: 48px;
+  padding-inline: 8px;
+}
+.key .k-hint {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .kb-head {
+    flex-wrap: wrap;
+  }
+  #kbToggle {
+    width: auto;
+    padding: 0 8px;
+  }
+  #kbToggle span {
+    display: inline;
+  }
+}

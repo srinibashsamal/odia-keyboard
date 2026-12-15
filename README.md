@@ -118,6 +118,10 @@ Mappings are case-sensitive. Refer to the in-app phonetic guide for the full lis
 | <kbd>Ctrl</kbd> + <kbd>O</kbd>                                                     | Import .txt                     |
 | <kbd>Esc</kbd>                                                                     | Exit focus mode or close dialog |
 
+## Keyboard hints and recent characters
+
+Editor preferences offer Latin hints (default) or hints following the selected phonetic scheme, and a toggle for recent characters. The collapsible recent row stores up to 12 unique Odia entries locally. Statistics count Unicode code points, Odia Unicode letters, words, logical lines and approximate conjunct links. TXT exports include statistics and are encoded in UTF-8 with BOM; unmodified exports can be imported without metadata.
+
 ## Project structure
 
 ```text
