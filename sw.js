@@ -1,6 +1,6 @@
 // offline cache for the app shell.
-// bump CACHE on every release, otherwise visitors keep the old files
-const CACHE = "odia-keyboard-v6";
+// CACHE gets the commit SHA stamped in by the deploy workflow; this value is only for local runs
+const CACHE = "odia-keyboard-dev";
 const ASSETS = [
   "./",
   "./index.html",
