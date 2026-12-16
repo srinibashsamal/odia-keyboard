@@ -27,23 +27,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Synchronize service worker cache and application version
-      - name: Stamp application version and cache
+      # Synchronize service worker cache, application version and build date
+      - name: Stamp application version, cache and build date
         shell: bash
         run: |
           set -euo pipefail
 
           VERSION="${GITHUB_SHA::7}"
+          BUILD_DATE="$(TZ=Asia/Kolkata date +%F)"   # new: deploy date in IST, YYYY-MM-DD
 
           sed -i -E "s/^const CACHE = \"odia-keyboard-[^\"]*\";/const CACHE = \"odia-keyboard-${VERSION}\";/" sw.js
 
           sed -i -E "s/^const APP_VERSION = \"[^\"]*\";/const APP_VERSION = \"${VERSION}\";/" scripts/app.js
 
+          # new: stamp the footer's "Last updated" date
+          sed -i -E "s/^const BUILD_DATE = \"[^\"]*\";/const BUILD_DATE = \"${BUILD_DATE}\";/" scripts/app.js
+
           grep -Fx "const CACHE = \"odia-keyboard-${VERSION}\";" sw.js
           grep -Fx "const APP_VERSION = \"${VERSION}\";" scripts/app.js
+          grep -Fx "const BUILD_DATE = \"${BUILD_DATE}\";" scripts/app.js   # new
 
           echo "Application version: v.${VERSION}"
           echo "Service worker cache: odia-keyboard-${VERSION}"
+          echo "Build date: ${BUILD_DATE}"   # new
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
