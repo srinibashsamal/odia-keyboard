@@ -6,6 +6,14 @@ const fileInput = $("#fileInput");
 const fontOut = $("#fontSizeOut");
 const aboutDialog = $("#aboutDialog");
 const conjDialog = $("#conjDialog");
+const statsToggle = $("#statsToggle");
+const prefFont = $("#prefFont");
+
+// older browsers only have addListener on MediaQueryList
+const onMediaChange = (mql, fn) =>
+  mql.addEventListener
+    ? mql.addEventListener("change", fn)
+    : mql.addListener(fn);
 
 const getTheme = () => {
   try {
@@ -20,8 +28,9 @@ const setTheme = (v) => {
   } catch {}
 };
 
-const FONT_MIN = 14,
-  FONT_MAX = 56;
+// limits come from the preferences slider so they live in one place
+const FONT_MIN = Number(prefFont.min) || 14,
+  FONT_MAX = Number(prefFont.max) || 56;
 const mobileSize = matchMedia(
   "(max-width: 700px), (max-width: 900px) and (max-height: 480px) and (orientation: landscape)"
 );
@@ -72,12 +81,26 @@ async function writeClipboard(text) {
   }
 }
 
+// date/time parts in IST, shared by the file name and the export header
+function istParts(d = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const out = {};
+  parts.forEach((p) => (out[p.type] = p.value));
+  return out;
+}
+
 function timestamp() {
-  const d = new Date(),
-    p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(
-    d.getHours()
-  )}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  const t = istParts();
+  return `${t.year}${t.month}${t.day}-${t.hour}${t.minute}${t.second}`;
 }
 
 // header on top of exported .txt files
@@ -89,20 +112,8 @@ const META_RULE = "=".repeat(59);
 
 // gives something like "2026-12-09 19:38:56 IST (UTC+5:30)"
 function generatedStamp(d = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(d);
-  const get = (type) => parts.find((part) => part.type === type).value;
-  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get(
-    "minute"
-  )}:${get("second")} IST (UTC+5:30)`;
+  const t = istParts(d);
+  return `${t.year}-${t.month}-${t.day} ${t.hour}:${t.minute}:${t.second} IST (UTC+5:30)`;
 }
 
 function exportHeader() {
@@ -294,9 +305,6 @@ const actions = {
   },
 };
 
-$(".toolbar").addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".tool-btn")) e.preventDefault();
-});
 $(".toolbar").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (btn && !btn.disabled && actions[btn.dataset.action])
@@ -360,9 +368,14 @@ function setFocusMode(on) {
 }
 
 const mq = window.matchMedia("(prefers-color-scheme: dark)");
+const THEME_COLORS = { light: "#e9eaec", dark: "#0f1012" };
 function applyTheme(pref) {
   const dark = pref === "dark" || (pref === "system" && mq.matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  // browser bar follows the chosen theme, not just the system one
+  $$('meta[name="theme-color"]').forEach((m) =>
+    m.setAttribute("content", THEME_COLORS[dark ? "dark" : "light"])
+  );
   $$(".theme-btn").forEach((b) => {
     const on = b.dataset.themeValue === pref;
     b.setAttribute("aria-checked", String(on));
@@ -387,8 +400,7 @@ $(".theme-switch").addEventListener("keydown", (e) => {
 const onSystemChange = () => {
   if (getTheme() === "system") applyTheme("system");
 };
-if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
-else mq.addListener(onSystemChange);
+onMediaChange(mq, onSystemChange);
 
 function openDialog(dlg) {
   if (typeof dlg.showModal === "function") dlg.showModal();
@@ -465,6 +477,9 @@ editor.value = store.get("text", "");
 editor.setSelectionRange(editor.value.length, editor.value.length);
 rememberSel();
 
+// scheme first: hints depend on it, and no tab is selected yet so the keys render only once below
+if (PH) setScheme(store.get("phScheme.v2", PH.defaultScheme));
+else renderRecent();
 renderTabs();
 const savedTab = store.get("tab", "all");
 selectTab(
@@ -477,7 +492,6 @@ setKbVisible(store.get("kbVisible", true));
 setHints(store.get("hints", true));
 setSysKbHidden(store.get("sysKbHidden", false));
 setLineNumbers(store.get("lineNumbers", true));
-if (PH) setScheme(store.get("phScheme.v2", "itrans"));
 setPhonetic(store.get("phonetic.v2", true), false);
 
 editHistory.reset();
@@ -518,7 +532,12 @@ const tools = [
   "toggleSysKb",
   "focusMode",
 ].map((a) => toolbar.querySelector(`[data-action="${a}"]`));
-tools.splice(12, 0, fontOut);
+// the size readout sits between the two font buttons
+tools.splice(
+  tools.findIndex((el) => el.dataset.action === "fontUp"),
+  0,
+  fontOut
+);
 const anchors = tools.map((el) => {
   const marker = document.createComment("tool");
   el.before(marker);
@@ -589,64 +608,25 @@ if ("ResizeObserver" in window)
 else window.addEventListener("resize", syncToolbar);
 syncToolbar();
 
-// footer date = last commit on the repo
-async function updateLastUpdated() {
-  const el = document.getElementById("lastUpdated");
-  if (!el) return;
-
-  const CACHE_KEY = "odia-keyboard-last-updated";
-  const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-
-  const formatDate = (iso) => {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return null;
-
-    el.dateTime = date.toISOString().slice(0, 10);
-    el.textContent = date.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    });
-    return iso;
-  };
-
-  let cached = null;
-  try {
-    cached = JSON.parse(localStorage.getItem(CACHE_KEY));
-    if (cached?.date) {
-      formatDate(cached.date);
-      if (Date.now() - (cached.checkedAt ?? 0) < CACHE_TTL) return;
-    }
-  } catch {}
-
-  if (!navigator.onLine) return;
-
-  try {
-    const res = await fetch(
-      "https://api.github.com/repos/srinibashsamal/odia-keyboard/commits?per_page=1",
-      { cache: "no-cache" }
-    );
-    if (!res.ok) return;
-
-    const [commit] = await res.json();
-    const date = commit?.commit?.committer?.date;
-    if (!date || Number.isNaN(Date.parse(date))) return;
-
-    formatDate(date);
-
-    localStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify({ date, checkedAt: Date.now() })
-    );
-  } catch {}
-}
-
-updateLastUpdated();
+// footer date = deploy date (IST, YYYY-MM-DD), stamped in by the deploy workflow
+// like APP_VERSION; stays empty for local runs and the footer shows "—"
+const BUILD_DATE = "";
+(function showBuildDate() {
+  const el = $("#lastUpdated");
+  if (!el || !/^\d{4}-\d{2}-\d{2}$/.test(BUILD_DATE)) return;
+  el.dateTime = BUILD_DATE;
+  el.textContent = new Date(BUILD_DATE + "T00:00:00Z").toLocaleDateString(
+    "en-GB",
+    { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }
+  );
+})();
+// leftover cache from the old GitHub API lookup
+try {
+  localStorage.removeItem("odia-keyboard-last-updated");
+} catch {}
 
 const prefs = $("#prefsDialog");
-const prefFont = $("#prefFont"),
-  prefSpacing = $("#prefSpacing");
+const prefSpacing = $("#prefSpacing");
 const prefEnglish = $("#prefEnglish"),
   prefOdia = $("#prefOdia"),
   prefCompose = $("#prefCompose"),
@@ -715,7 +695,7 @@ function applyWritingPrefs() {
   scheduleLines();
 }
 function syncPrefs() {
-  $("#prefHints").value = store.get("hintMode", "latin");
+  $("#prefHints").value = hintMode;
   $("#prefRecent").checked = recentEnabled();
   $("#prefExportMetadata").checked = downloadMetadataEnabled();
   prefFont.value = fontSize;
@@ -760,7 +740,7 @@ prefOdia.addEventListener("change", () => {
   store.set("odiaFont.v2", prefOdia.value);
   applyWritingPrefs();
 });
-mobileSize.addEventListener("change", () => {
+onMediaChange(mobileSize, () => {
   fontSize = store.get(fontKey(), defaultSize());
   applyFont();
   syncPrefs();
@@ -773,10 +753,7 @@ prefLayout.addEventListener("change", () => {
   store.set("layout", prefLayout.value);
   applyWritingPrefs();
 });
-$("#prefHints").addEventListener("change", (e) => {
-  store.set("hintMode", e.target.value);
-  refreshKeyboardHints();
-});
+$("#prefHints").addEventListener("change", (e) => setHintMode(e.target.value));
 $("#prefRecent").addEventListener("change", (e) => {
   store.set("showRecentPanel", e.target.checked);
   renderRecent();
@@ -794,15 +771,13 @@ $("#prefsReset").addEventListener("click", () => {
   store.set("spacing", "auto");
   store.set("composePreview", true);
   store.set("layout", "stack");
-  store.set("hintMode", "latin");
   store.set("showRecentPanel", true);
   store.set("exportMetadata", true);
-  refreshKeyboardHints();
+  setHintMode("latin");
   applyWritingPrefs();
   syncPrefs();
 });
 applyWritingPrefs();
-const statsToggle = $("#statsToggle");
 statsToggle.addEventListener("click", () => {
   const open = statsToggle.getAttribute("aria-expanded") !== "true";
   statsToggle.setAttribute("aria-expanded", String(open));
@@ -810,21 +785,17 @@ statsToggle.addEventListener("click", () => {
   refreshCompactStats();
 });
 function refreshCompactStats() {
+  const label = $("#statsLabel");
   if (statsToggle.getAttribute("aria-expanded") === "true") {
-    statsToggle.textContent = "Hide stats";
+    label.textContent = "Hide stats";
     return;
   }
-  statsToggle.textContent =
+  label.textContent =
     $("#statWords").textContent +
     " words / " +
     $("#statChars").textContent +
     " chars \u2304";
 }
-new MutationObserver(refreshCompactStats).observe($("#statsDetails"), {
-  subtree: true,
-  childList: true,
-  characterData: true,
-});
 refreshCompactStats();
 const exitFocus = document.createElement("button");
 exitFocus.type = "button";
@@ -835,6 +806,17 @@ exitFocus.addEventListener("click", () => {
   setFocusMode(false);
   editor.focus({ preventScroll: true });
 });
+const printOut = document.createElement("div");
+printOut.className = "print-out";
+printOut.lang = "or";
+$("#editorWrap").after(printOut);
+window.addEventListener("beforeprint", () => {
+  printOut.textContent = editor.value;
+});
+window.addEventListener("afterprint", () => {
+  printOut.textContent = "";
+});
+
 function syncViewport() {
   const vv = window.visualViewport;
   document.documentElement.style.setProperty(
@@ -863,8 +845,6 @@ if (!store.get("introDismissed", false)) {
   hint.append(text, dismiss);
   $(".editor-card").append(hint);
 }
-
-renderRecent();
 
 const APP_VERSION = "dev";
 const versionLink = $("#appVersion");

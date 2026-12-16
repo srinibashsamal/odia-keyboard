@@ -3,6 +3,7 @@
   "use strict";
 
   const HALANTA = "\u0B4D";
+  const DEFAULT_SCHEME = "itrans";
 
   // [roman, odia]
   // prettier-ignore
@@ -61,7 +62,7 @@
   };
 
   const parts = (id) => {
-    const s = SCHEMES[id] || SCHEMES.odia;
+    const s = SCHEMES[id] || SCHEMES[DEFAULT_SCHEME];
     return {
       consonants: CONSONANTS.concat(s.consonants),
       vowels: VOWELS.concat(s.vowels),
@@ -85,13 +86,13 @@
   const TOKEN_CHAR = /^[A-Za-z0-9.|_^~]$/;
 
   function tokenize(raw, scheme) {
-    const { map, maxLen } = TABLES[scheme] || TABLES.odia;
+    const { map, maxLen } = TABLES[scheme] || TABLES[DEFAULT_SCHEME];
     const units = [];
     let i = 0;
     while (i < raw.length) {
       let hit = null;
       for (let len = Math.min(maxLen, raw.length - i); len > 0; len--) {
-        const u = map.get(raw.substr(i, len));
+        const u = map.get(raw.slice(i, i + len));
         if (u) {
           hit = u;
           break;
@@ -110,7 +111,7 @@
 
   // one roman word in, odia out. C+C gets a halanta between (juktakhyara),
   // C+V takes the matra, a bare V is the independent vowel
-  function convert(raw, scheme = "odia") {
+  function convert(raw, scheme = DEFAULT_SCHEME) {
     const units = tokenize(raw, scheme);
     let out = "";
     for (let i = 0; i < units.length; i++) {
@@ -131,7 +132,7 @@
     return out;
   }
 
-  function guide(scheme = "odia") {
+  function guide(scheme = DEFAULT_SCHEME) {
     const p = parts(scheme);
     const group = (list) => {
       const m = new Map();
@@ -160,6 +161,7 @@
     tokenize,
     guide,
     TOKEN_CHAR,
+    defaultScheme: DEFAULT_SCHEME,
     schemes: Object.keys(SCHEMES).map((id) => ({
       id,
       label: SCHEMES[id].label,

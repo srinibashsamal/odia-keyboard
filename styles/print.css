@@ -10,6 +10,8 @@
   .toast,
   .intro-hint,
   .focus-exit,
+  .update-notice,
+  #editorWrap,
   #prefsDialog {
     display: none !important;
   }
@@ -17,8 +19,14 @@
     border: 0;
     box-shadow: none;
   }
-  #editor {
-    height: auto;
+  /* a textarea can't grow to fit its text, so print the plain copy instead */
+  .print-out {
+    display: block !important;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--font-ui);
+    font-size: var(--editor-size);
+    line-height: var(--editor-lh);
     color: #000;
   }
   .split-layout .app-main {

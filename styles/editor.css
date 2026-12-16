@@ -203,7 +203,7 @@ body.focus-mode .icon-shrink {
   color: var(--text-3);
 }
 .ph-compose .ph-raw {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
   color: var(--text-2);
 }
 .ph-compose .ph-arrow {
@@ -479,14 +479,10 @@ body.focus-mode .app-main {
   }
   /* same 14px floor as #editor or the numbers drift off the baseline */
   .gutter {
-    font-size: calc(
-      max(14px, var(--editor-size)) * var(--ln-scale)
-    );
+    font-size: calc(max(14px, var(--editor-size)) * var(--ln-scale));
   }
   .ln {
-    line-height: calc(
-      max(14px, var(--editor-size)) * var(--editor-lh)
-    );
+    line-height: calc(max(14px, var(--editor-size)) * var(--editor-lh));
   }
   .status-bar {
     padding: 6px 12px;
@@ -692,9 +688,15 @@ body.focus-mode #editor {
 @media (max-width: 700px) {
   #statsToggle {
     display: inline-flex;
+    gap: 6px;
     min-height: 36px;
     height: auto;
-    padding: 6px 8px;
+    padding: 6px 8px 6px 2px;
+    border-color: transparent;
+    background: transparent;
+  }
+  #statsToggle:hover {
+    color: var(--text);
   }
   .stats-details {
     display: none;

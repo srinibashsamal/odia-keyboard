@@ -12,7 +12,7 @@ const phGuide = $("#phGuide");
 const PH = window.OdiaPhonetic || null;
 
 let phOn = false;
-let phScheme = "itrans";
+let phScheme = PH ? PH.defaultScheme : "itrans";
 let comp = null; // word being composed: { start, raw, out }
 
 const EXAMPLES = { odia: "yaahaa", itrans: "kRRiShNa" };
@@ -49,6 +49,16 @@ function updateCompose() {
   }
 }
 
+// drop the last roman letter of the word being composed; false if nothing to do
+function phBackspace() {
+  if (!phOn || !PH || !compValid() || !comp.raw) return false;
+  const end = editor.selectionStart;
+  comp.raw = comp.raw.slice(0, -1);
+  phWrite(PH.convert(comp.raw, phScheme), comp.start, end, "delete");
+  if (!comp.raw) endComposition();
+  return true;
+}
+
 function phWrite(newOut, from, to, kind) {
   editor.setRangeText(newOut, from, to, "end");
   comp.out = newOut;
@@ -82,17 +92,41 @@ editor.addEventListener("beforeinput", (e) => {
     return;
   }
 
-  if (t === "deleteContentBackward" && compValid() && comp.raw) {
+  if (t === "deleteContentBackward" && phBackspace()) {
     e.preventDefault();
-    const end = editor.selectionStart;
-    comp.raw = comp.raw.slice(0, -1);
-    phWrite(PH.convert(comp.raw, phScheme), comp.start, end, "delete");
-    if (!comp.raw) endComposition();
     return;
   }
 
   // space, enter, paste, punctuation etc. end the word
   endComposition();
+});
+
+// mobile keyboards (Gboard etc.) send composition events instead of insertText,
+// so the word stays roman while composing and gets converted when it's committed
+editor.addEventListener("compositionend", (e) => {
+  const raw = e.data;
+  if (
+    !phOn ||
+    !PH ||
+    !raw ||
+    !Array.from(raw).every((ch) => PH.TOKEN_CHAR.test(ch))
+  )
+    return;
+  // wait for the final input event to land before touching the text
+  setTimeout(() => {
+    const end = editor.selectionStart,
+      start = end - raw.length;
+    if (
+      start < 0 ||
+      editor.selectionEnd !== end ||
+      editor.value.slice(start, end) !== raw
+    )
+      return;
+    endComposition();
+    comp = { start, raw, out: "" };
+    phWrite(PH.convert(raw, phScheme), start, end, "type");
+    endComposition();
+  });
 });
 
 // Esc puts the raw roman letters back
@@ -121,13 +155,14 @@ function setPhonetic(on, announce = true) {
 }
 
 function setScheme(id) {
-  if (!PH || !PH.schemes.some((s) => s.id === id)) id = "itrans";
+  if (!PH) return;
+  if (!PH.schemes.some((s) => s.id === id)) id = PH.defaultScheme;
   phScheme = id;
   phSchemeSel.value = id;
   store.set("phScheme.v2", id);
   const ex = EXAMPLES[id] || "yaahaa";
   $("#phExample").textContent = ex;
-  $("#phExampleOut").textContent = PH ? PH.convert(ex, id) : "";
+  $("#phExampleOut").textContent = PH.convert(ex, id);
   endComposition();
   renderGuide();
   refreshKeyboardHints();

@@ -151,17 +151,21 @@ tabsEl.addEventListener("keydown", (e) => {
 
 let pointerType = "mouse";
 
+// keys and toolbar buttons must not steal focus/selection from the editor
+const NO_FOCUS = ".key, .toolbar .tool-btn";
 document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(NO_FOCUS)) return;
+  e.preventDefault();
   const key = e.target.closest(".key");
   if (!key) return;
   pointerType = e.pointerType || "mouse";
-  e.preventDefault(); // don't steal focus/selection from the editor
   key.classList.add("pressed");
-  if (key.dataset.special === "backspace") startRepeat(backspace);
+  if (key.dataset.special === "backspace" && e.button === 0)
+    startRepeat(backspace);
 });
 // some browsers still move focus on mousedown
 document.addEventListener("mousedown", (e) => {
-  if (e.target.closest(".key, .toolbar .tool-btn")) e.preventDefault();
+  if (e.target.closest(NO_FOCUS)) e.preventDefault();
 });
 const release = () => {
   $$(".key.pressed").forEach((k) => k.classList.remove("pressed"));
@@ -169,6 +173,8 @@ const release = () => {
 };
 document.addEventListener("pointerup", release);
 document.addEventListener("pointercancel", release);
+// pointerup never arrives if the window loses focus mid-press (Alt+Tab etc.)
+window.addEventListener("blur", release);
 
 document.addEventListener("click", (e) => {
   const key = e.target.closest(".key");
@@ -179,9 +185,11 @@ document.addEventListener("click", (e) => {
   } else if (key.dataset.special === "enter") {
     insertText("\n", "enter");
   } else if (key.dataset.insert !== undefined) {
+    // taps in the recent row don't reorder it, or the next tap hits a different key
     insertText(
       key.dataset.insert,
-      key.dataset.insert === " " ? "space" : "type"
+      key.dataset.insert === " " ? "space" : "type",
+      !key.closest("#recentKeys")
     );
   }
   // mouse: put the caret back in the editor. touch: skip focus or the phone keyboard pops up
@@ -384,17 +392,38 @@ $("#conjSearch").addEventListener("input", (e) => {
   $("#conjEmpty").hidden = total > 0;
 });
 
-function keyboardHint(k) {
-  if (store.get("hintMode", "latin") !== "scheme" || !PH) return k.hint;
+let hintMode = store.get("hintMode", "latin");
+function setHintMode(mode) {
+  hintMode = mode;
+  store.set("hintMode", mode);
+  refreshKeyboardHints();
+}
+
+// odia -> first roman spelling, built once per scheme
+let hintCache = null;
+function schemeHints() {
+  if (hintCache && hintCache.scheme === phScheme) return hintCache;
   const g = PH.guide(phScheme);
+  const single = new Map(),
+    cons = new Map();
+  const add = (map, key, value) => {
+    if (key && !map.has(key)) map.set(key, value);
+  };
   for (const row of [...g.vowels, ...g.consonants, ...g.signs, ...g.punct]) {
-    if (row.odia === k.ch || row.matra === k.ch) return row.roman[0];
+    add(single, row.odia, row.roman[0]);
+    add(single, row.matra, row.roman[0]);
   }
+  g.consonants.forEach((r) => add(cons, r.odia, r.roman[0]));
+  return (hintCache = { scheme: phScheme, single, cons });
+}
+
+function keyboardHint(k) {
+  if (hintMode !== "scheme" || !PH) return k.hint;
+  const { single, cons } = schemeHints();
+  if (single.has(k.ch)) return single.get(k.ch);
   const parts = k.ch.split("\u0B4D");
   if (parts.length > 1) {
-    const tokens = parts.map(
-      (c) => g.consonants.find((r) => r.odia === c)?.roman[0]
-    );
+    const tokens = parts.map((c) => cons.get(c));
     if (tokens.every(Boolean) && PH.convert(tokens.join(""), phScheme) === k.ch)
       return tokens.join("");
   }
@@ -415,8 +444,23 @@ function readCharacters(key, limit) {
       ].slice(0, limit)
     : [];
 }
-let recentChars = readCharacters("recentChars", 12);
-let favoriteChars = readCharacters("favoriteChars", 100);
+const RECENT_LIMIT = 12,
+  FAVORITE_LIMIT = 100;
+let recentChars = readCharacters("recentChars", RECENT_LIMIT);
+let favoriteChars = readCharacters("favoriteChars", FAVORITE_LIMIT);
+const pushRecent = (ch) =>
+  (recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(
+    0,
+    RECENT_LIMIT
+  ));
+
+// first key wins, same as a find() over the groups
+const KEY_BY_CHAR = new Map();
+GROUPS.forEach((g) =>
+  g.keys.forEach((k) => {
+    if (!KEY_BY_CHAR.has(k.ch)) KEY_BY_CHAR.set(k.ch, k);
+  })
+);
 const recentPanel = $("#recentPanel"),
   recentToggle = $("#recentToggle"),
   recentContent = $("#recentContent"),
@@ -457,7 +501,7 @@ function renderRecent() {
   for (const ch of entries) {
     const wrap = document.createElement("div");
     wrap.className = "recent-item";
-    const k = GROUPS.flatMap((g) => g.keys).find((k) => k.ch === ch);
+    const k = KEY_BY_CHAR.get(ch);
     wrap.append(
       makeKey(k || { ch, name: ch, hint: "", combining: /^\p{M}/u.test(ch) })
     );
@@ -471,15 +515,15 @@ function renderRecent() {
     pin.setAttribute("aria-label", (pinned ? "Unpin " : "Pin ") + ch);
     pin.title = pin.getAttribute("aria-label");
     pin.addEventListener("click", () => {
-      if (!pinned && favoriteChars.length >= 100) {
-        toast("Favorites limit reached (100)");
+      if (!pinned && favoriteChars.length >= FAVORITE_LIMIT) {
+        toast(`Favorites limit reached (${FAVORITE_LIMIT})`);
         return;
       }
       favoriteChars = pinned
         ? favoriteChars.filter((c) => c !== ch)
         : [...favoriteChars, ch];
       if (pinned) {
-        recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
+        pushRecent(ch);
         store.set("recentChars", recentChars);
       }
       store.set("favoriteChars", favoriteChars);
@@ -510,8 +554,7 @@ function rememberRecent(text, split = false) {
     : [text];
   if (!units.some((ch) => /[\u0B00-\u0B7F]/.test(ch))) return;
   for (const ch of units)
-    if (ch.length <= 64 && /[\u0B00-\u0B7F]/.test(ch))
-      recentChars = [ch, ...recentChars.filter((c) => c !== ch)].slice(0, 12);
+    if (ch.length <= 64 && /[\u0B00-\u0B7F]/.test(ch)) pushRecent(ch);
   store.set("recentChars", recentChars);
   renderRecent();
 }

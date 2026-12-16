@@ -99,6 +99,7 @@ const editHistory = {
     editor.setSelectionRange(st.s, st.e);
     this.lastKind = "";
     this.lastCursor = -1;
+    comp = null; // the composed word went away with the undo, don't save it to recents
     endComposition();
     afterChange();
     updateHistoryButtons();
@@ -144,24 +145,25 @@ function currentSel() {
       };
 }
 
-function insertText(text, kind = "type") {
+function insertText(text, kind = "type", remember = true) {
   endComposition();
   const { s, e } = currentSel();
   editor.setRangeText(text, s, e, "end");
-  if (kind === "type") rememberRecent(text);
+  if (kind === "type" && remember) rememberRecent(text);
   rememberSel();
   editHistory.push(kind);
   afterChange();
   keepCaretVisible();
 }
 
+const segmenter =
+  typeof Intl !== "undefined" && Intl.Segmenter
+    ? new Intl.Segmenter("or", { granularity: "grapheme" })
+    : null;
+
 // delete one grapheme cluster, so a juktakhyara or C+matra goes in one press
 function backspace() {
-  if (phOn && compValid() && comp.raw) {
-    const end = editor.selectionStart;
-    comp.raw = comp.raw.slice(0, -1);
-    phWrite(PH.convert(comp.raw, phScheme), comp.start, end, "delete");
-    if (!comp.raw) endComposition();
+  if (phBackspace()) {
     keepCaretVisible();
     return;
   }
@@ -170,11 +172,11 @@ function backspace() {
   if (s === e) {
     if (s === 0) return;
     const before = editor.value.slice(0, s);
-    if (typeof Intl !== "undefined" && Intl.Segmenter) {
-      const segments = Array.from(
-        new Intl.Segmenter("or", { granularity: "grapheme" }).segment(before)
-      );
-      s = segments.length ? segments[segments.length - 1].index : 0;
+    if (segmenter) {
+      // only the tail matters, no need to segment the whole document
+      const from = Math.max(0, s - 32);
+      const segments = Array.from(segmenter.segment(before.slice(from)));
+      s = from + (segments.length ? segments[segments.length - 1].index : 0);
     } else {
       s -= Array.from(before).pop()?.length || 1;
     }
@@ -186,11 +188,45 @@ function backspace() {
   keepCaretVisible();
 }
 
+// copy the textarea's text metrics onto the hidden mirror
+function syncMirror(cs) {
+  const m = mirror.style;
+  m.width = editor.clientWidth + "px"; // clientWidth = no scrollbar, padding included
+  m.boxSizing = "border-box";
+  m.paddingLeft = cs.paddingLeft;
+  m.paddingRight = cs.paddingRight;
+  m.fontStyle = cs.fontStyle;
+  m.fontFamily = cs.fontFamily;
+  m.fontSize = cs.fontSize;
+  m.fontWeight = cs.fontWeight;
+  m.lineHeight = cs.lineHeight;
+  m.letterSpacing = cs.letterSpacing;
+  m.wordSpacing = cs.wordSpacing;
+  m.tabSize = cs.tabSize;
+}
+
+// virtual keys don't focus the editor, so the browser won't scroll to the caret for us
+const CARET_MEASURE_LIMIT = 200000;
 function keepCaretVisible() {
-  if (document.activeElement !== editor) {
-    const ratio = editor.selectionEnd / Math.max(1, editor.value.length);
-    if (ratio > 0.9) editor.scrollTop = editor.scrollHeight;
+  if (document.activeElement === editor || !editor.clientWidth) return;
+  const pos = editor.selectionEnd;
+  if (editor.value.length > CARET_MEASURE_LIMIT) {
+    if (pos / Math.max(1, editor.value.length) > 0.9)
+      editor.scrollTop = editor.scrollHeight;
+    return;
   }
+  const cs = getComputedStyle(editor);
+  syncMirror(cs);
+  mirror.textContent = editor.value.slice(0, pos) + "\u200B";
+  const padTop = parseFloat(cs.paddingTop) || 0;
+  const padBottom = parseFloat(cs.paddingBottom) || 0;
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+  const bottom = padTop + mirror.getBoundingClientRect().height;
+  mirror.textContent = "";
+  const top = bottom - lh;
+  if (top < editor.scrollTop) editor.scrollTop = Math.max(0, top - padTop);
+  else if (bottom > editor.scrollTop + editor.clientHeight)
+    editor.scrollTop = bottom - editor.clientHeight + padBottom;
 }
 
 // line numbers are per logical line; soft-wrapped rows get measured in the mirror
@@ -227,23 +263,9 @@ function renderLines() {
   }
   gutter.style.setProperty("--digits", String(Math.max(2, String(n).length)));
 
-  const cs = getComputedStyle(editor);
   if (n <= LN_MEASURE_LIMIT && editor.clientWidth > 0) {
-    const m = mirror.style;
-    m.width = editor.clientWidth + "px"; // clientWidth = no scrollbar, padding included
-    m.boxSizing = "border-box";
-    m.paddingLeft = cs.paddingLeft;
-    m.paddingRight = cs.paddingRight;
-    m.whiteSpace = "pre-wrap";
-    m.overflowWrap = "break-word";
-    m.fontStyle = cs.fontStyle;
-    m.fontFamily = cs.fontFamily;
-    m.fontSize = cs.fontSize;
-    m.fontWeight = cs.fontWeight;
-    m.lineHeight = cs.lineHeight;
-    m.letterSpacing = cs.letterSpacing;
-    m.wordSpacing = cs.wordSpacing;
-    m.tabSize = cs.tabSize;
+    const cs = getComputedStyle(editor);
+    syncMirror(cs);
 
     const frag = document.createDocumentFragment();
     lines.forEach((l) => {
@@ -314,16 +336,11 @@ else window.addEventListener("resize", scheduleLines);
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(scheduleLines);
 
-const segmenter =
-  typeof Intl !== "undefined" && Intl.Segmenter
-    ? new Intl.Segmenter("or", { granularity: "grapheme" })
-    : null;
-
 let saveTimer;
-function afterChange(save = true) {
-  updateStats();
+function afterChange() {
+  scheduleStats();
   scheduleLines();
-  if (save) scheduleSave();
+  scheduleSave();
 }
 
 function setSaveStatus(state) {
@@ -348,12 +365,17 @@ function scheduleSave() {
   }, 400);
 }
 
+const ODIA_LETTER = /(?=\p{L})[\u0B00-\u0B7F]/u;
 function textStats(v) {
+  let chars = 0,
+    letters = 0;
+  for (const c of v) {
+    chars++;
+    if (ODIA_LETTER.test(c)) letters++;
+  }
   return {
-    chars: Array.from(v).length,
-    letters: Array.from(v).filter(
-      (c) => /[\u0B00-\u0B7F]/u.test(c) && /\p{L}/u.test(c)
-    ).length,
+    chars,
+    letters,
     words: (v.match(/[^\s\u0964\u0965]+/g) || []).filter((w) =>
       /[\p{L}\p{N}]/u.test(w)
     ).length,
@@ -364,9 +386,18 @@ function textStats(v) {
   };
 }
 function updateStats() {
+  clearTimeout(statsTimer);
+  statsTimer = null;
   for (const [key, value] of Object.entries(textStats(editor.value)))
     $("#stat" + key[0].toUpperCase() + key.slice(1)).textContent =
       value.toLocaleString();
+  refreshCompactStats();
+}
+// stats walk the whole text, so don't redo them on every single keystroke
+let statsTimer = null;
+function scheduleStats() {
+  if (statsTimer) return;
+  statsTimer = setTimeout(updateStats, 120);
 }
 editor.addEventListener("input", (e) => {
   rememberSel();
