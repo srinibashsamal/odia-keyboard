@@ -35,6 +35,9 @@
             "data-theme",
             dark ? "dark" : "light"
           );
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++)
+            metas[i].setAttribute("content", dark ? "#0f1012" : "#e9eaec");
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "light");
         }
@@ -175,6 +178,9 @@
         <path d="M20 4v7a4 4 0 0 1-4 4H4" />
       </symbol>
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-stats" viewBox="0 0 24 24">
+        <path d="M4 20h16M7 16v-4M12 16V8M17 16v-6" />
+      </symbol>
       <symbol id="i-tag" viewBox="0 0 24 24">
         <path d="M4 7V4h16v3M9 20h6M12 4v16" />
       </symbol>
@@ -193,7 +199,10 @@
         </div>
 
         <div class="header-actions">
-          <span id="networkStatus" class="network-status" role="status"><span class="network-dot" aria-hidden="true"></span><span id="networkText">Online</span></span>
+          <span id="networkStatus" class="network-status" role="status"
+            ><span class="network-dot" aria-hidden="true"></span
+            ><span id="networkText">Online</span></span
+          >
           <button
             type="button"
             class="head-link"
@@ -519,14 +528,17 @@
             aria-expanded="false"
             aria-controls="statsDetails"
           >
-            0 words
+            <svg class="icon" aria-hidden="true"><use href="#i-stats" /></svg
+            ><span id="statsLabel">0 words</span>
           </button>
           <div id="statsDetails" class="stats-details">
             <span><strong id="statChars">0</strong> characters</span>
             <span><strong id="statLetters">0</strong> Odia letters</span>
             <span><strong id="statWords">0</strong> words</span>
             <span><strong id="statLines">1</strong> lines</span>
-            <span><strong id="statConjuncts">0</strong> conjuncts (approx.)</span>
+            <span
+              ><strong id="statConjuncts">0</strong> conjuncts (approx.)</span
+            >
           </div>
           <span class="save-state" id="saveState" role="status"
             >Saved locally</span
@@ -540,11 +552,25 @@
         aria-labelledby="kbTitle"
       >
         <div class="kb-head">
-          <h2 id="kbTitle" class="kb-title">
-            Virtual keyboard
-          </h2>
+          <h2 id="kbTitle" class="kb-title">Virtual keyboard</h2>
           <div class="kb-head-actions">
-            <button type="button" id="recentToggle" class="chip recent-toggle" aria-expanded="true" aria-controls="recentContent" aria-label="Favorites and recent characters"><svg class="icon sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 9l-3 3 3 3"/></svg><span>Favorites &amp; recent</span></button>
+            <button
+              type="button"
+              id="recentToggle"
+              class="chip recent-toggle"
+              aria-expanded="true"
+              aria-controls="recentContent"
+              aria-label="Favorites and recent characters"
+            >
+              <svg
+                class="icon sidebar-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16M16 9l-3 3 3 3" /></svg
+              ><span>Favorites &amp; recent</span>
+            </button>
             <button
               type="button"
               class="chip"
@@ -564,14 +590,28 @@
               aria-controls="kbBody"
               data-tip="Collapse (Alt+K)"
             >
-              <svg class="icon" aria-hidden="true"><use href="#i-kb" /></svg><span>Hide Keyboard</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-kb" /></svg
+              ><span>Hide Keyboard</span>
             </button>
           </div>
         </div>
 
         <div id="kbBody" class="kb-body">
-          <section id="recentPanel" class="recent-panel" aria-label="Favorites and recent characters">
-            <div id="recentContent" class="recent-content"><div class="recent-inner"><div id="recentKeys" class="recent-keys" role="group" aria-label="Pinned and recently typed characters"></div></div></div>
+          <section
+            id="recentPanel"
+            class="recent-panel"
+            aria-label="Favorites and recent characters"
+          >
+            <div id="recentContent" class="recent-content">
+              <div class="recent-inner">
+                <div
+                  id="recentKeys"
+                  class="recent-keys"
+                  role="group"
+                  aria-label="Pinned and recently typed characters"
+                ></div>
+              </div>
+            </div>
           </section>
           <div
             class="tabs"
@@ -649,7 +689,15 @@
         <ul class="footer-meta" aria-label="Application information">
           <li>Last updated on <time id="lastUpdated">—</time></li>
           <li><a id="appVersion" class="footer-author">v.dev</a></li>
-          <li><a class="footer-author" href="https://x.com/srinibash_samal" target="_blank" rel="noopener noreferrer">Srinibash</a></li>
+          <li>
+            <a
+              class="footer-author"
+              href="https://x.com/srinibash_samal"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Srinibash</a
+            >
+          </li>
           <li>
             <a
               class="footer-gh"
@@ -895,10 +943,28 @@
             <option value="split">Side by side</option>
           </select></label
         >
-        <label>Keyboard hints <select id="prefHints"><option value="latin">Latin (Default)</option><option value="scheme">Selected phonetic scheme</option></select></label>
-        <label>Show favorites &amp; recent characters <input id="prefRecent" type="checkbox" /></label>
-        <label>Include download metadata <input id="prefExportMetadata" type="checkbox" aria-describedby="downloadMetadataHelp" /></label>
-        <p id="downloadMetadataHelp" class="muted">Includes text statistics and encoding information. The file header is always included.</p>
+        <label
+          >Keyboard hints
+          <select id="prefHints">
+            <option value="latin">Latin (Default)</option>
+            <option value="scheme">Selected phonetic scheme</option>
+          </select></label
+        >
+        <label
+          >Show favorites &amp; recent characters
+          <input id="prefRecent" type="checkbox"
+        /></label>
+        <label
+          >Include download metadata
+          <input
+            id="prefExportMetadata"
+            type="checkbox"
+            aria-describedby="downloadMetadataHelp"
+        /></label>
+        <p id="downloadMetadataHelp" class="muted">
+          Includes text statistics and encoding information. The file header is
+          always included.
+        </p>
         <p class="muted">Fonts depend on browser and device availability.</p>
 
         <button type="button" class="chip" id="prefsReset">
@@ -909,13 +975,25 @@
         </button>
       </div>
     </dialog>
-    <aside id="updateNotice" class="update-notice" hidden aria-label="Application update"><strong>Update available</strong><p>A new version of Odia Keyboard is ready.</p><div><button type="button" class="chip" id="updateNow">Update now</button> <button type="button" class="chip" id="updateLater">Later</button></div><p id="updateStatus" role="status"></p></aside>
+    <aside
+      id="updateNotice"
+      class="update-notice"
+      hidden
+      aria-label="Application update"
+    >
+      <strong>Update available</strong>
+      <p>A new version of Odia Keyboard is ready.</p>
+      <div>
+        <button type="button" class="chip" id="updateNow">Update now</button>
+        <button type="button" class="chip" id="updateLater">Later</button>
+      </div>
+      <p id="updateStatus" role="status"></p>
+    </aside>
     <script src="scripts/phonetic.js" defer></script>
     <script src="scripts/data.js" defer></script>
     <script src="scripts/editor.js" defer></script>
     <script src="scripts/phonetic-mode.js" defer></script>
     <script src="scripts/keyboard.js" defer></script>
     <script src="scripts/app.js" defer></script>
-    
   </body>
 </html>
