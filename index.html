@@ -6,10 +6,45 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+
+    <title>Online Odia Keyboard - Phonetic Odia Typing (Odilish)</title>
     <meta
       name="description"
-      content="Odia Keyboard - a modern online Unicode keyboard to type, edit, copy and compose Odia (ଓଡ଼ିଆ) text."
+      content="Free online Odia Unicode keyboard. Type in English (Odilish / phonetic transliteration) or use the visual layout to write, edit, and copy Odia (ଓଡ଼ିଆ) text easily."
     />
+    <link
+      rel="canonical"
+      href="https://srinibashsamal.github.io/odia-keyboard/"
+    />
+    <meta name="author" content="Srinibash Samal" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Odia Keyboard" />
+    <meta property="og:locale" content="en_IN" />
+    <meta
+      property="og:title"
+      content="Online Odia Keyboard - Odilish & Unicode Typing"
+    />
+    <meta
+      property="og:description"
+      content="Type Odia (ଓଡ଼ିଆ) online using English phonetic typing (Odilish) or an on-screen Unicode keyboard."
+    />
+    <meta
+      property="og:url"
+      content="https://srinibashsamal.github.io/odia-keyboard/"
+    />
+
+    <meta
+      property="og:image"
+      content="https://srinibashsamal.github.io/odia-keyboard/assets/og-image.png"
+    />
+    <meta property="og:image:width" content="200" />
+    <meta property="og:image:height" content="200" />
+    <meta property="og:image:alt" content="Odia Keyboard - type ଓଡ଼ିଆ online" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@srinibash_samal" />
+
     <meta
       name="theme-color"
       content="#e9eaec"
@@ -20,7 +55,31 @@
       content="#0f1012"
       media="(prefers-color-scheme: dark)"
     />
-    <title>Odia Keyboard · ଓଡ଼ିଆ ଅନଲାଇନ୍ କୀବୋର୍ଡ</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Online Odia Keyboard",
+        "alternateName": "ଓଡ଼ିଆ ଅନଲାଇନ୍ କୀବୋର୍ଡ",
+        "url": "https://srinibashsamal.github.io/odia-keyboard/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "or"],
+        "isAccessibleForFree": true,
+        "description": "A free online Unicode keyboard to type, transliterate (Odilish), edit and copy Odia (ଓଡ଼ିଆ) text.",
+        "author": {
+          "@type": "Person",
+          "name": "Srinibash Samal",
+          "sameAs": [
+            "https://github.com/srinibashsamal",
+            "https://x.com/srinibash_samal"
+          ]
+        },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+      }
+    </script>
 
     <!-- set the saved theme before first paint, otherwise it flashes -->
     <script>
@@ -44,7 +103,6 @@
       })();
     </script>
 
-    <!-- default fonts; others are pulled on demand from app.js -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -62,7 +120,6 @@
     <link rel="stylesheet" href="styles/print.css" media="print" />
   </head>
   <body>
-    <!-- icon sprite, used through <use href="#i-..."> -->
     <svg
       xmlns="http://www.w3.org/2000/svg"
       style="display: none"
@@ -457,14 +514,14 @@
           </div>
         </div>
 
-        <!-- only shown while phonetic mode is on -->
         <div class="phonetic-bar" id="phoneticBar" hidden>
           <div class="ph-status">
             <span class="ph-dot" aria-hidden="true"></span>
             <span
               ><strong>Phonetic on </strong
               ><span class="ph-hint-text">
-                · type Roman letters, e.g. <code id="phExample">yaahaa</code> →
+                &middot; type Roman letters, e.g.
+                <code id="phExample">yaahaa</code> →
                 <span lang="or" id="phExampleOut">ଯାହା</span></span
               ></span
             >
@@ -494,11 +551,12 @@
           <div class="ph-guide-grid" id="phGuideGrid"></div>
           <p class="ph-guide-tips">
             Consonant + consonant makes a conjunct (<code>sw</code> →
-            <span lang="or">ସ୍ୱ</span>) · <code>y</code> becomes
-            <span lang="or">ୟ</span> inside a word · <kbd>Esc</kbd> reverts the
-            current word to Roman · <kbd>Backspace</kbd> while composing removes
-            the last Roman letter · Space or any other symbol finishes the word
-            · <kbd>Alt</kbd>+<kbd>P</kbd> toggles phonetic mode.
+            <span lang="or">ସ୍ୱ</span>) &middot; <code>y</code> becomes
+            <span lang="or">ୟ</span> inside a word &middot;
+            <kbd>Esc</kbd> reverts the current word to Roman &middot;
+            <kbd>Backspace</kbd> while composing removes the last Roman letter
+            &middot; Space or any other symbol finishes the word &middot;
+            <kbd>Alt</kbd>+<kbd>P</kbd> toggles phonetic mode.
           </p>
         </div>
 
@@ -687,7 +745,7 @@
           >
         </div>
         <ul class="footer-meta" aria-label="Application information">
-          <li>Last updated on <time id="lastUpdated">—</time></li>
+          <li>Last updated: <time id="lastUpdated">—</time></li>
           <li><a id="appVersion" class="footer-author">v.dev</a></li>
           <li>
             <a
@@ -718,7 +776,6 @@
 
     <input type="file" id="fileInput" accept=".txt,text/plain" hidden />
 
-    <!-- conjunct reference, the list itself is built in keyboard.js -->
     <dialog
       id="conjDialog"
       class="dialog dialog-wide"
@@ -726,7 +783,7 @@
     >
       <div class="dialog-head">
         <h2 id="conjTitle">
-          Conjunct Combinations · <span lang="or">ଯୁକ୍ତାକ୍ଷର</span>
+          Conjunct Combinations &middot; <span lang="or">ଯୁକ୍ତାକ୍ଷର</span>
         </h2>
         <button type="button" class="icon-btn" data-close aria-label="Close">
           <svg class="icon"><use href="#i-x" /></svg>
@@ -776,7 +833,6 @@
       </div>
     </dialog>
 
-    <!-- about + shortcuts -->
     <dialog id="aboutDialog" class="dialog" aria-labelledby="aboutTitle">
       <div class="dialog-head">
         <h2 id="aboutTitle">About Odia Keyboard</h2>
@@ -995,5 +1051,6 @@
     <script src="scripts/phonetic-mode.js" defer></script>
     <script src="scripts/keyboard.js" defer></script>
     <script src="scripts/app.js" defer></script>
+    <script src="scripts/app-init.js" defer></script>
   </body>
 </html>

@@ -9,6 +9,7 @@ const ASSETS = [
   "./styles/keyboard.css",
   "./styles/print.css",
   "./scripts/app.js",
+  "./scripts/app-init.js",
   "./scripts/editor.js",
   "./scripts/keyboard.js",
   "./scripts/phonetic.js",

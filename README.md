@@ -35,13 +35,16 @@ Open **Preferences** from the toolbar to adjust:
 - Line spacing: Default, Compact, Normal or Comfortable
 - Composition preview on or off
 - Desktop layout: Stacked or Side by side
+- Keyboard hints: Latin or the selected phonetic scheme
+- Favorites and recent characters panel on or off
+- Download metadata (export header and statistics footer) on or off
 
 Preferences are saved in the browser and can be restored with **Reset preferences**. Fonts depend on browser and device availability.
 
 ### Phonetic typing
 
 - Optional Roman-to-Odia conversion in real time.
-- Two schemes: **Odia-style** (casual spelling) and **ITRANS** (standard ITRANS conventions).
+- Two schemes: **ITRANS** (standard ITRANS conventions, default) and **Odia-style** (casual spelling).
 - Live composition preview and an in-app reference guide.
 - Press Escape while composing to revert the current word to Roman text.
 - Normal physical keyboard input when phonetic mode is disabled.
@@ -73,6 +76,8 @@ python -m http.server 8000
 Open <http://localhost:8000> in your browser. Python is only an optional development convenience, not an application dependency.
 
 Service workers require a secure context (HTTPS or localhost). Opening the file directly does not enable full PWA functionality.
+
+The deploy workflow stamps the commit SHA (`APP_VERSION`, service worker cache name) and the deploy date (`BUILD_DATE`, in IST) into the files. Local runs show `v.dev` and no last-updated date.
 
 ## Phonetic examples
 
@@ -120,7 +125,7 @@ Mappings are case-sensitive. Refer to the in-app phonetic guide for the full lis
 
 ## Keyboard hints and recent characters
 
-Editor preferences offer Latin hints (default) or hints following the selected phonetic scheme, and a toggle for recent characters. The collapsible recent row stores up to 12 unique Odia entries locally. Statistics count Unicode code points, Odia Unicode letters, words, logical lines and approximate conjunct links. TXT exports include statistics and are encoded in UTF-8 with BOM; unmodified exports can be imported without metadata.
+Editor preferences offer Latin hints (default) or hints following the selected phonetic scheme, and a toggle for the favorites and recent panel. The collapsible panel stores up to 12 recent and up to 100 pinned (favorite) Odia entries locally. Statistics count Unicode code points, Odia Unicode letters, words, logical lines and approximate conjunct links. TXT exports are encoded in UTF-8 with BOM and, when download metadata is enabled, include a header and a statistics footer; unmodified exports can be imported back without the metadata.
 
 ## Project structure
 
@@ -133,7 +138,8 @@ odia-keyboard/
 │   ├── keyboard.css      Virtual keyboard and conjunct reference
 │   └── print.css         Print styles
 ├── scripts/
-│   ├── app.js            Toolbar, theme, preferences, import/export and shortcuts
+│   ├── app.js            Toolbar actions, theme, import/export and shortcuts
+  │   ├── app-init.js       Startup, responsive toolbar, preferences and PWA
 │   ├── editor.js         Editing, history, statistics and local storage
 │   ├── keyboard.js       Keyboard rendering and conjunct search
 │   ├── phonetic.js       Roman-to-Odia conversion engine and schemes
