@@ -580,6 +580,15 @@ body.focus-mode .app-main {
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+
+.toolbar .tool-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+.mobile-more:focus:not(:focus-visible),
+.mobile-more[aria-expanded="true"]:focus {
+  outline: none;
+}
 .adaptive-compact.more-open .mobile-extra {
   display: flex;
   gap: 4px;
