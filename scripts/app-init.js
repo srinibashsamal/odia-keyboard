@@ -46,6 +46,7 @@ const tools = [
   "phonetic",
   "undo",
   "redo",
+  "format",
   "copy",
   "paste",
   "download",
@@ -212,6 +213,12 @@ function applyWritingPrefs() {
   if (["1.4", "1.5", "1.8"].includes(spacing))
     document.documentElement.style.setProperty("--editor-lh", spacing);
   else document.documentElement.style.removeProperty("--editor-lh");
+  // display-only gap before । ॥ (a tiny font for just those two characters)
+  document.body.classList.toggle("danda-gap", store.get("dandaGap", true));
+  if (document.fonts && document.fonts.load)
+    document.fonts
+      .load('16px "OK Danda Gap"', "\u0964")
+      .then(scheduleLines, () => {});
   document.body.classList.toggle(
     "hide-compose",
     !store.get("composePreview", true)
@@ -236,7 +243,74 @@ function syncPrefs() {
   );
   prefOdia.value = selectedFont(prefOdia, "odiaFont.v2", "Noto Sans Oriya");
   prefCompose.checked = store.get("composePreview", true);
+  $("#prefDandaGap").checked = store.get("dandaGap", true);
   prefLayout.value = store.get("layout", "stack");
+  syncFormatPrefs();
+}
+// text formatting: one checkbox per rule in OdiaFormatter.RULES
+const prefFormatRules = $("#prefFormatRules"),
+  prefFormatExceptions = $("#prefFormatExceptions"),
+  prefFormatEndings = $("#prefFormatEndings");
+function saveFormatOptions(patch) {
+  store.set(FORMAT_KEY, Object.assign(formatterOptions(), patch));
+}
+function syncFormatPrefs() {
+  if (!FMT) return;
+  const opts = formatterOptions();
+  let on = 0;
+  $$("input[data-rule]", prefFormatRules).forEach((cb) => {
+    cb.checked = opts[cb.dataset.rule] !== false;
+    if (cb.checked) on++;
+  });
+  // don't rewrite the box while the user is typing in it
+  if (document.activeElement !== prefFormatExceptions)
+    prefFormatExceptions.value = opts.exceptions.join(", ");
+  prefFormatExceptions.disabled = opts.formatOdiaCharacters === false;
+  if (document.activeElement !== prefFormatEndings)
+    prefFormatEndings.value = opts.caseEndings.join(", ");
+  prefFormatEndings.disabled = opts.joinCaseEndings === false;
+  $("#prefFormatSummary").textContent = `${on} of ${FMT.RULES.length} on`;
+}
+if (FMT) {
+  FMT.RULES.forEach((r) => {
+    const label = document.createElement("label");
+    label.className = "pref-rule";
+    const text = document.createElement("span");
+    text.className = "pref-rule-text";
+    const name = document.createElement("span");
+    name.textContent = r.label;
+    const desc = document.createElement("small");
+    desc.textContent = r.description;
+    text.append(name, desc);
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.dataset.rule = r.id;
+    cb.addEventListener("change", () => {
+      saveFormatOptions({ [r.id]: cb.checked });
+      syncFormatPrefs();
+    });
+    label.append(text, cb);
+    prefFormatRules.append(label);
+  });
+  prefFormatExceptions.addEventListener("input", () =>
+    saveFormatOptions({
+      exceptions: FMT.parseExceptions(prefFormatExceptions.value),
+    })
+  );
+  prefFormatExceptions.addEventListener("change", syncFormatPrefs);
+  prefFormatEndings.addEventListener("input", () =>
+    saveFormatOptions({
+      caseEndings: FMT.parseCaseEndings(prefFormatEndings.value),
+    })
+  );
+  prefFormatEndings.addEventListener("change", syncFormatPrefs);
+  $("#prefFormatEndingsReset").addEventListener("click", () => {
+    saveFormatOptions({ caseEndings: FMT.DEFAULT_CASE_ENDINGS });
+    syncFormatPrefs();
+  });
+  $("#prefFormatBuiltIn").textContent = FMT.DEFAULT_EXCEPTIONS.join(", ");
+} else {
+  $("#prefFormat").hidden = true;
 }
 prefsBtn.addEventListener("click", () => {
   syncPrefs();
@@ -273,6 +347,10 @@ onMediaChange(mobileSize, () => {
   applyFont();
   syncPrefs();
 });
+$("#prefDandaGap").addEventListener("change", (e) => {
+  store.set("dandaGap", e.target.checked);
+  applyWritingPrefs();
+});
 prefCompose.addEventListener("change", () => {
   store.set("composePreview", prefCompose.checked);
   applyWritingPrefs();
@@ -301,6 +379,13 @@ $("#prefsReset").addEventListener("click", () => {
   store.set("layout", "stack");
   store.set("showRecentPanel", true);
   store.set("exportMetadata", true);
+  // rules go back to their defaults; the user's own exception words are kept
+  const fmt = formatterOptions();
+  store.set(FORMAT_KEY, {
+    exceptions: fmt.exceptions,
+    caseEndings: fmt.caseEndings,
+  });
+  store.set("dandaGap", true);
   setHintMode("latin");
   applyWritingPrefs();
   syncPrefs();

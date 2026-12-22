@@ -186,6 +186,23 @@ function stripExportHeader(t) {
   return body;
 }
 
+// text formatter (scripts/formatter.js); its rules are set in editor preferences
+const FMT = window.OdiaFormatter || null;
+const FORMAT_KEY = "formatOptions.v1";
+// private-use char dropped in at the caret to see where it lands after formatting
+const CARET_MARK = "\uE0FF";
+function formatterOptions() {
+  const saved = store.get(FORMAT_KEY, {});
+  const opts = Object.assign(
+    {},
+    FMT ? FMT.DEFAULT_OPTIONS : {},
+    saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {}
+  );
+  if (!Array.isArray(opts.exceptions)) opts.exceptions = [];
+  if (!Array.isArray(opts.caseEndings))
+    opts.caseEndings = FMT ? FMT.DEFAULT_CASE_ENDINGS : [];
+  return opts;
+}
 const actions = {
   phonetic() {
     setPhonetic(!phOn);
@@ -193,6 +210,39 @@ const actions = {
   },
 
   undo: () => editHistory.undo(),
+  format() {
+    if (!FMT) return toast("Formatter failed to load");
+    if (!editor.value) return toast("Nothing to format");
+    endComposition();
+    const opts = formatterOptions();
+    const { s, e } = currentSel();
+    const whole = s === e;
+    const from = whole ? 0 : s,
+      to = whole ? editor.value.length : e;
+    const src = editor.value.slice(from, to);
+    const out = FMT.formatOdiaText(src, opts);
+    if (out === src)
+      return toast(
+        whole ? "Text is already formatted" : "Selection is already formatted"
+      );
+    if (whole) {
+      const marked = FMT.formatOdiaText(
+        src.slice(0, s) + CARET_MARK + src.slice(s),
+        opts
+      );
+      const at = marked.indexOf(CARET_MARK);
+      const pos = Math.min(at < 0 ? out.length : at, out.length);
+      editor.setRangeText(out, 0, src.length, "start");
+      editor.setSelectionRange(pos, pos);
+    } else {
+      editor.setRangeText(out, from, to, "select");
+    }
+    rememberSel();
+    editHistory.push("format");
+    afterChange();
+    keepCaretVisible();
+    toast((whole ? "Text" : "Selection") + " formatted - press Undo to revert");
+  },
   redo: () => editHistory.redo(),
 
   async copy() {

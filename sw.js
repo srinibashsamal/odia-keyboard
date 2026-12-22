@@ -14,6 +14,7 @@ const ASSETS = [
   "./scripts/keyboard.js",
   "./scripts/phonetic.js",
   "./scripts/phonetic-mode.js",
+  "./scripts/formatter.js",
   "./scripts/data.js",
   "./manifest.json",
   "./assets/favicon.svg",

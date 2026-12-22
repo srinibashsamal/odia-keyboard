@@ -241,6 +241,10 @@
       <symbol id="i-tag" viewBox="0 0 24 24">
         <path d="M4 7V4h16v3M9 20h6M12 4v16" />
       </symbol>
+      <symbol id="i-format" viewBox="0 0 24 24">
+        <path d="m3 21 12-12M14 6l1-1 4 4-1 1" />
+        <path d="M18 2v3M16.5 3.5h3M6 3v3M4.5 4.5h3M19 15v3M17.5 16.5h3" />
+      </symbol>
     </svg>
 
     <a class="skip-link" href="#editor">Skip to editor</a>
@@ -368,6 +372,18 @@
               data-tip="Redo"
             >
               <svg class="icon"><use href="#i-redo" /></svg>
+            </button>
+          </div>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <div class="tool-group">
+            <button
+              type="button"
+              class="tool-btn"
+              data-action="format"
+              aria-label="Format text: fix spacing, punctuation and Odia characters (selection, or all text if nothing is selected)"
+              data-tip="Format text"
+            >
+              <svg class="icon"><use href="#i-format" /></svg>
             </button>
           </div>
           <span class="tool-sep" aria-hidden="true"></span>
@@ -993,6 +1009,17 @@
           >Composition preview <input id="prefCompose" type="checkbox"
         /></label>
         <label
+          >Gap before । ॥ in the editor
+          <input
+            id="prefDandaGap"
+            type="checkbox"
+            aria-describedby="prefDandaGapHelp"
+        /></label>
+        <p id="prefDandaGapHelp" class="muted">
+          Display only, so । is not mistaken for ା. The text itself is not
+          changed; copied, exported and printed text has no extra space.
+        </p>
+        <label
           >Desktop layout
           <select id="prefLayout">
             <option value="stack">Stacked</option>
@@ -1021,6 +1048,60 @@
           Includes text statistics and encoding information. The file header is
           always included.
         </p>
+        <details class="prefs-group" id="prefFormat">
+          <summary>
+            <svg class="icon chev" aria-hidden="true">
+              <use href="#i-chev" />
+            </svg>
+            <span>Text formatting</span>
+            <span class="prefs-summary-note" id="prefFormatSummary"></span>
+          </summary>
+          <div class="prefs-group-body">
+            <p class="muted">
+              Rules used by the Format button in the toolbar. It formats the
+              selection, or all text if nothing is selected. URLs, e-mail
+              addresses and code in backticks are not changed.
+            </p>
+            <div id="prefFormatRules"></div>
+            <label class="pref-stack"
+              >Case endings to join
+              <textarea
+                id="prefFormatEndings"
+                rows="2"
+                lang="or"
+                spellcheck="false"
+                aria-describedby="prefFormatEndingsHelp"
+              ></textarea>
+            </label>
+            <p id="prefFormatEndingsHelp" class="muted">
+              Separate endings with commas or spaces. Remove one (for example ରେ
+              when used as “hey”) to keep it as a separate word.
+              <button
+                type="button"
+                class="link-btn"
+                id="prefFormatEndingsReset"
+              >
+                Restore default endings
+              </button>
+            </p>
+            <label class="pref-stack"
+              >Keep ଡ / ଢ unchanged in these words
+              <textarea
+                id="prefFormatExceptions"
+                rows="2"
+                lang="or"
+                spellcheck="false"
+                placeholder="ଅପଲୋଡ, ରେଡିଓ"
+                aria-describedby="prefFormatExceptionsHelp"
+              ></textarea>
+            </label>
+            <p id="prefFormatExceptionsHelp" class="muted">
+              Separate words with commas or spaces. A word also covers its
+              inflected forms (ରେଡିଓ → ରେଡିଓରେ). Built-in:
+              <span lang="or" id="prefFormatBuiltIn"></span>
+            </p>
+          </div>
+        </details>
         <p class="muted">Fonts depend on browser and device availability.</p>
 
         <button type="button" class="chip" id="prefsReset">
@@ -1046,6 +1127,7 @@
       <p id="updateStatus" role="status"></p>
     </aside>
     <script src="scripts/phonetic.js" defer></script>
+    <script src="scripts/formatter.js" defer></script>
     <script src="scripts/data.js" defer></script>
     <script src="scripts/editor.js" defer></script>
     <script src="scripts/phonetic-mode.js" defer></script>

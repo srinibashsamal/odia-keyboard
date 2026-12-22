@@ -371,6 +371,22 @@ body.focus-mode .icon-shrink {
   font-weight: 600;
 }
 
+/* display-only gap before । ॥ in the editor.
+   "OK Danda Gap" is a tiny embedded font with only U+0964 / U+0965; each bar
+   has a wider left side bearing (0.2em), so the danda no longer looks like ା.
+   it only changes how the characters are drawn: the text, copy, export and
+   print are unchanged. the mirror copies this font, so line numbers stay right */
+@font-face {
+  font-family: "OK Danda Gap";
+  src: url("data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMs5DTNYAAAEoAAAAYGNtYXAADAm4AAABlAAAADRnbHlmbUHNJwAAAdAAAAA8aGVhZDBDRzYAAACsAAAANmhoZWEFsAG2AAAA5AAAACRobXR4BX4BkAAAAYgAAAAMbG9jYQAMAB4AAAHIAAAACG1heHAABgAKAAABCAAAACBuYW1lEBbkHQAAAgwAAABvcG9zdDAt1zkAAAJ8AAAANQABAAAAAQAANuZIz18PPPUAAwPoAAAAAOdPgf8AAAAA50+B/wDIAAABxgJYAAAAAwACAAAAAAAAAAEAAAMg/zgAAAIgAMgAWgHGAAEAAAAAAAAAAAAAAAAAAAADAAEAAAADAAgAAgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwHVAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAPz8/PwAACWQJZQMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAWoAyAIgAMgAAAACAAAAAwAAABQAAwABAAAAFAAEACAAAAAEAAQAAQAACWX//wAACWT///adAAEAAAAAAAAAAAAMAB4AAQDIAAABEAJYAAMAADMRMxHISAJY/agAAgDIAAABxgJYAAMABwAAMxEzETMRMxHISG5IAlj9qAJY/agAAAAEADYAAQAAAAAAAQAMAAAAAQAAAAAAAgAHAAwAAwABBAkAAQAYABMAAwABBAkAAgAOACtPSyBEYW5kYSBHYXBSZWd1bGFyAE8ASwAgAEQAYQBuAGQAYQAgAEcAYQBwAFIAZQBnAHUAbABhAHIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAQIBAwVkYW5kYQZkZGFuZGEAAAA=")
+    format("truetype");
+  unicode-range: U+0964-0965;
+  font-display: block;
+}
+body.danda-gap #editor {
+  font-family: "OK Danda Gap", var(--font-ui);
+}
+
 /* invisible copy of the textarea, JS uses it to measure wrapped lines */
 .mirror {
   position: absolute;
@@ -754,5 +770,89 @@ body.focus-mode #editor {
 @media (max-width: 700px) {
   .prefs-body select {
     max-width: 60%;
+  }
+}
+
+/* text formatting group in editor preferences */
+.prefs-group {
+  border-bottom: 1px solid var(--border);
+}
+.prefs-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+}
+.prefs-group > summary::-webkit-details-marker {
+  display: none;
+}
+.prefs-group > summary .chev {
+  width: 15px;
+  height: 15px;
+  transform: rotate(-90deg);
+}
+.prefs-group[open] > summary .chev {
+  transform: none;
+}
+.prefs-summary-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.prefs-group-body {
+  padding: 0 0 4px 23px;
+}
+.prefs-group-body .muted:first-child {
+  margin-top: 0;
+}
+.prefs-body label.pref-rule {
+  flex-wrap: nowrap;
+  padding: 10px 0;
+}
+.pref-rule-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pref-rule-text small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.pref-rule input {
+  flex-shrink: 0;
+}
+.pref-stack textarea {
+  flex: 1 0 100%;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-odia);
+}
+.pref-stack textarea:disabled {
+  opacity: 0.5;
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text, var(--accent));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .prefs-group-body {
+    padding-left: 0;
   }
 }

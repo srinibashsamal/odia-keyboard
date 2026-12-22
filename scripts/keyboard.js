@@ -38,9 +38,9 @@ function makeKey(k) {
 }
 
 // these three start folded in the All tab
-const COLLAPSIBLE = ["conjuncts", "numbers", "punct"];
+const COLLAPSIBLE = ["conjuncts", "numbers", "fractions", "punct"];
 const collapsed = Object.assign(
-  { conjuncts: true, numbers: true, punct: true },
+  { conjuncts: true, numbers: true, fractions: true, punct: true },
   store.get("collapsed", {})
 );
 

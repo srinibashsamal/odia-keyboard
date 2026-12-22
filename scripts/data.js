@@ -64,6 +64,12 @@ const GROUPS = [
       ['୦', '0'], ['୧', '1'], ['୨', '2'], ['୩', '3'], ['୪', '4'],
       ['୫', '5'], ['୬', '6'], ['୭', '7'], ['୮', '8'], ['୯', '9'],
       ['୲', '¼', 'fraction one quarter'], ['୳', '½', 'fraction one half'],
+    ],
+  },
+  {
+    id: 'fractions', title: 'Fraction signs', or: 'ଭଗ୍ନାଂଶ',
+    keys: [
+      ['୲', '¼', 'fraction one quarter'], ['୳', '½', 'fraction one half'],
       ['୴', '¾', 'fraction three quarters'], ['୵', '1/16', 'fraction one sixteenth'],
       ['୶', '1/8', 'fraction one eighth'], ['୷', '3/16', 'fraction three sixteenths'],
     ],

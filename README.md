@@ -25,6 +25,7 @@ Built with plain HTML, CSS and vanilla JavaScript. No frameworks, package instal
 - Line numbers, undo/redo, text statistics, local autosave and focus mode.
 - Import and export `.txt` files, copy, cut, paste, print and share (where supported).
 - Light, dark and system themes.
+- Rule-based text formatter (toolbar Format button): cleans spacing around punctuation, brackets and quotes, normalizes Unicode (NFC), joins case endings typed as separate words (ରାମ ଙ୍କର → ରାମଙ୍କର, ଗାଈ ର → ଗାଈର) and optionally writes medial ଡ / ଢ as ଡ଼ / ଢ଼. URLs, e-mail addresses and code in backticks are left untouched.
 
 ### Preferences
 
@@ -38,6 +39,8 @@ Open **Preferences** from the toolbar to adjust:
 - Keyboard hints: Latin or the selected phonetic scheme
 - Favorites and recent characters panel on or off
 - Download metadata (export header and statistics footer) on or off
+- Text formatting: switch each formatter rule on or off, edit the case endings to join (default: ର, କୁ, ଙ୍କ, ଙ୍କୁ, ଙ୍କର, ରେ) and add words in which ଡ / ଢ must stay unchanged
+- Gap before । ॥ in the editor (on by default): display only, so । is not mistaken for ା; the text, copies and exports are unchanged
 
 Preferences are saved in the browser and can be restored with **Reset preferences**. Fonts depend on browser and device availability.
 
@@ -97,15 +100,16 @@ Enable phonetic mode using the toolbar or <kbd>Alt</kbd> + <kbd>P</kbd>. Most ma
 
 ### Scheme differences
 
-| Input              | Odia-style     | ITRANS                   |
-| ------------------ | -------------- | ------------------------ |
-| `oo`               | ୋ (`koo` → କୋ) | ୂ (`koo` → କୂ)           |
-| `v`                | ବ              | ୱ                        |
-| ୃ (vocalic r sign) | `RRi`, `Ri^`   | `RRi`, `R^i`             |
-| Halanta ୍          | `_`            | `.h`                     |
-| ଡ଼ / ଢ଼            | `R` / `Rh`     | `R` / `Rh`, `.D` / `.Dh` |
-| ଷ                  | `Sh`, `S`      | `Sh`, `S`, `shh`         |
-| ଂ (anusvara)       | `M`            | `M`, `.n`                |
+| Input              | Odia-style     | ITRANS           |
+| ------------------ | -------------- | ---------------- |
+| `oo`               | ୋ (`koo` → କୋ) | ୂ (`koo` → କୂ)   |
+| `v`                | ବ              | ୱ                |
+| ୃ (vocalic r sign) | `RRi`, `Ri^`   | `RRi`, `R^i`     |
+| Halanta ୍          | `_`            | `.h`             |
+| ଡ଼                 | `R`            | `R` , `.D`       |
+| ଢ଼                 | `Rh`           | `Rh`, `.Dh`      |
+| ଷ                  | `Sh`, `S`      | `Sh`, `S`, `shh` |
+| ଂ (anusvara)       | `M`            | `M`, `.n`        |
 
 Mappings are case-sensitive. Refer to the in-app phonetic guide for the full list for each scheme.
 
@@ -144,6 +148,7 @@ odia-keyboard/
 │   ├── keyboard.js       Keyboard rendering and conjunct search
 │   ├── phonetic.js       Roman-to-Odia conversion engine and schemes
 │   ├── phonetic-mode.js  Phonetic UI integration
+│   ├── formatter.js      Rule-based Odia text formatter (no DOM, usable from Node)
 │   └── data.js           Character groups and conjunct tables
 ├── assets/
 │   └── favicon.svg       Application icon
