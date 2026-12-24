@@ -343,13 +343,14 @@ function afterChange() {
   scheduleSave();
 }
 
+const SAVE_LABELS = {
+  saved: "Saved locally",
+  saving: "Saving…",
+  error: "Not saved",
+};
 function setSaveStatus(state) {
   saveState.dataset.state = state;
-  const text = {
-    saved: "Saved locally",
-    saving: "Saving…",
-    error: "Not saved",
-  }[state];
+  const text = SAVE_LABELS[state];
   if (saveState.textContent !== text) saveState.textContent = text;
   saveState.title =
     state === "error"

@@ -30,10 +30,23 @@ const GROUPS = [
   {
     id: 'signs', title: 'Signs', or: 'ଯୋଗ',
     keys: [
-      ['ଁ', 'm̐', 'candrabindu', true], ['ଂ', 'ṁ', 'anusvara', true], ['ଃ', 'ḥ', 'visarga', true],
+      ['ଂ', 'ṁ', 'anusvara', true], ['ଃ', 'ḥ', 'visarga', true], ['ଁ', 'm̐', 'candrabindu', true],
       ['୍', 'halanta', 'halanta (virama)', true], ['଼', 'nukta', 'nukta', true],
       ['ଽ', "'", 'avagraha'], ['ୖ', 'ai len', 'ai length mark', true],
       ['ୗ', 'au len', 'au length mark', true], ['୰', 'isshar', 'isshar'],
+    ],
+  },
+  {
+    id: 'phalas', title: 'Phala signs', or: 'ଫଳା',
+    keys: [
+      ['୍ୟ', 'ya-phala', 'ya-phala', true],
+      ['୍ର', 'ra-phala', 'ra-phala', true],
+      ['୍ଳ', 'lla-phala', 'lla-phala', true],
+      ['୍ଲ', 'la-phala', 'la-phala', true],
+      ['୍ବ', 'ba-phala', 'ba-phala', true],
+      ['୍ନ', 'na-phala', 'na-phala', true],
+      ['୍ମ', 'ma-phala', 'ma-phala', true],
+      // add ref if possible
     ],
   },
   {

@@ -292,18 +292,15 @@ if (FMT) {
     label.append(text, cb);
     prefFormatRules.append(label);
   });
-  prefFormatExceptions.addEventListener("input", () =>
-    saveFormatOptions({
-      exceptions: FMT.parseExceptions(prefFormatExceptions.value),
-    })
-  );
-  prefFormatExceptions.addEventListener("change", syncFormatPrefs);
-  prefFormatEndings.addEventListener("input", () =>
-    saveFormatOptions({
-      caseEndings: FMT.parseCaseEndings(prefFormatEndings.value),
-    })
-  );
-  prefFormatEndings.addEventListener("change", syncFormatPrefs);
+  [
+    [prefFormatExceptions, "exceptions", FMT.parseExceptions],
+    [prefFormatEndings, "caseEndings", FMT.parseCaseEndings],
+  ].forEach(([control, key, parse]) => {
+    control.addEventListener("input", () =>
+      saveFormatOptions({ [key]: parse(control.value) })
+    );
+    control.addEventListener("change", syncFormatPrefs);
+  });
   $("#prefFormatEndingsReset").addEventListener("click", () => {
     saveFormatOptions({ caseEndings: FMT.DEFAULT_CASE_ENDINGS });
     syncFormatPrefs();
@@ -330,17 +327,16 @@ prefFont.addEventListener("input", () => {
   applyFont();
   syncPrefs();
 });
-prefSpacing.addEventListener("change", () => {
-  store.set("spacing", prefSpacing.value);
-  applyWritingPrefs();
-});
-prefEnglish.addEventListener("change", () => {
-  store.set("englishFont.v2", prefEnglish.value);
-  applyWritingPrefs();
-});
-prefOdia.addEventListener("change", () => {
-  store.set("odiaFont.v2", prefOdia.value);
-  applyWritingPrefs();
+// Persist writing preferences through the same update path.
+[
+  [prefSpacing, "spacing"],
+  [prefEnglish, "englishFont.v2"],
+  [prefOdia, "odiaFont.v2"],
+].forEach(([control, key]) => {
+  control.addEventListener("change", () => {
+    store.set(key, control.value);
+    applyWritingPrefs();
+  });
 });
 onMediaChange(mobileSize, () => {
   fontSize = store.get(fontKey(), defaultSize());

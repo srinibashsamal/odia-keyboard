@@ -366,27 +366,43 @@ if ("ResizeObserver" in window)
 if (document.fonts) document.fonts.ready.then(updateTabArrows);
 requestAnimationFrame(updateTabArrows);
 
+// roman runs go through the active scheme, so "kSh" finds କ୍ଷ the same way the
+// notepad would type it. the raw query is still matched for odia input.
+const ROMAN_RUN = PH
+  ? new RegExp(PH.TOKEN_CHAR.source.slice(1, -1) + "+", "g")
+  : null;
+function conjQueries(value) {
+  const q = value.trim().normalize("NFC");
+  const queries = [q.toLowerCase()];
+  if (q && ROMAN_RUN) {
+    // convert before lowercasing; ITRANS is case-sensitive (S/s, T/t, N/n)
+    const odia = q
+      .replace(ROMAN_RUN, (w) => PH.convert(w, phScheme))
+      .normalize("NFC");
+    if (odia !== q) queries.push(odia);
+  }
+  return queries;
+}
 $("#conjSearch").addEventListener("input", (e) => {
-  const q = e.target.value.trim().normalize("NFC").toLowerCase();
+  const queries = conjQueries(e.target.value);
+  const searching = queries[0] !== "";
   let total = 0;
   $$(".conj-level").forEach((level) => {
     let count = 0;
     $$(".conj-group", level).forEach((group) => {
       let matches = 0;
       $$(".conj-item", group).forEach((item) => {
-        const show = item.textContent
-          .normalize("NFC")
-          .toLowerCase()
-          .includes(q);
+        const text = item.textContent.normalize("NFC").toLowerCase();
+        const show = queries.some((q) => text.includes(q));
         item.hidden = !show;
         if (show) matches++;
       });
       group.hidden = !matches;
-      if (q && matches) group.open = true;
+      if (searching && matches) group.open = true;
       count += matches;
     });
     level.hidden = !count;
-    if (q && count) level.open = true;
+    if (searching && count) level.open = true;
     total += count;
   });
   $("#conjEmpty").hidden = total > 0;

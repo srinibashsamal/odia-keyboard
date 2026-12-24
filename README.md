@@ -143,7 +143,7 @@ odia-keyboard/
 │   └── print.css         Print styles
 ├── scripts/
 │   ├── app.js            Toolbar actions, theme, import/export and shortcuts
-  │   ├── app-init.js       Startup, responsive toolbar, preferences and PWA
+│   ├── app-init.js       Startup, responsive toolbar, preferences and PWA
 │   ├── editor.js         Editing, history, statistics and local storage
 │   ├── keyboard.js       Keyboard rendering and conjunct search
 │   ├── phonetic.js       Roman-to-Odia conversion engine and schemes
