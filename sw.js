@@ -18,6 +18,11 @@ const ASSETS = [
   "./scripts/data.js",
   "./manifest.json",
   "./assets/favicon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "./assets/icon-maskable-192.png",
+  "./assets/icon-maskable-512.png",
+  "./assets/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -30,8 +35,11 @@ self.addEventListener("install", (event) => {
   );
 });
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING")
-    event.waitUntil(self.skipWaiting());
+  const type = event.data && event.data.type;
+  if (type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
+  // the page asks a waiting worker which build it carries, for the update dialog
+  else if (type === "GET_VERSION" && event.ports[0])
+    event.ports[0].postMessage({ version: CACHE.replace("odia-keyboard-", "") });
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(

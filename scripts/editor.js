@@ -229,11 +229,20 @@ function keepCaretVisible() {
     editor.scrollTop = bottom - editor.clientHeight + padBottom;
 }
 
-// line numbers are per logical line; soft-wrapped rows get measured in the mirror
-const LN_MEASURE_LIMIT = 1200; // past this many lines measuring gets slow, so skip it
+// line numbers are per logical line; soft-wrapped rows get measured in the mirror.
+// heights are cached by line text, and only the rows around the viewport exist
+// in the DOM, so long documents stay cheap to scroll and edit
+const LN_MEASURE_LIMIT = 20000; // past this, every line counts as one row
+const LN_OVERSCAN = 20; // extra rows rendered above and below the viewport
 let lnOn = true;
 let lnRaf = 0;
 let lnActive = -1;
+let lnTops = new Float64Array(2); // lnTops[i] = offset of line i, lnTops[n] = total
+let lnCount = 1;
+let lnFirst = -1;
+let lnLast = -1;
+const lnHeights = new Map(); // line text -> wrapped height in px
+let lnLayoutKey = "";
 
 function scheduleLines() {
   if (!lnOn || lnRaf) return;
@@ -243,58 +252,122 @@ function scheduleLines() {
   });
 }
 
+// fonts that finish loading change the metrics without changing any style
+function invalidateLineCache() {
+  lnHeights.clear();
+  lnLayoutKey = "";
+  scheduleLines();
+}
+
+function measureLines(texts) {
+  const frag = document.createDocumentFragment();
+  texts.forEach((t) => {
+    const d = document.createElement("div");
+    d.textContent = t || "\u200B"; // zero-width space so empty lines don't collapse
+    frag.appendChild(d);
+  });
+  mirror.textContent = "";
+  mirror.appendChild(frag);
+  const kids = mirror.children;
+  for (let i = 0; i < texts.length; i++)
+    lnHeights.set(texts[i], kids[i].getBoundingClientRect().height);
+  mirror.textContent = "";
+}
+
 function renderLines() {
-  if (!lnOn) return;
+  if (!lnOn || editor.clientWidth === 0) return;
   const lines = editor.value.split("\n");
   const n = lines.length;
-
-  const rows = gutterInner.children;
-  if (rows.length < n) {
-    const frag = document.createDocumentFragment();
-    for (let i = rows.length; i < n; i++) {
-      const d = document.createElement("div");
-      d.className = "ln";
-      d.textContent = i + 1;
-      frag.appendChild(d);
-    }
-    gutterInner.appendChild(frag);
-  } else {
-    while (rows.length > n) gutterInner.lastChild.remove();
-  }
+  lnCount = n;
   gutter.style.setProperty("--digits", String(Math.max(2, String(n).length)));
 
-  if (n <= LN_MEASURE_LIMIT && editor.clientWidth > 0) {
-    const cs = getComputedStyle(editor);
-    syncMirror(cs);
-
-    const frag = document.createDocumentFragment();
-    lines.forEach((l) => {
-      const d = document.createElement("div");
-      d.textContent = l || "\u200B"; // zero-width space so empty lines don't collapse
-      frag.appendChild(d);
-    });
-    mirror.textContent = "";
-    mirror.appendChild(frag);
-    const mk = mirror.children;
-    const heights = new Array(n);
-    for (let i = 0; i < n; i++)
-      heights[i] = mk[i].getBoundingClientRect().height;
-    for (let i = 0; i < n; i++) rows[i].style.height = heights[i] + "px";
-    mirror.textContent = "";
-  } else {
-    for (let i = 0; i < n; i++) rows[i].style.height = "";
+  const cs = getComputedStyle(editor);
+  const key = [
+    editor.clientWidth,
+    cs.fontFamily,
+    cs.fontSize,
+    cs.fontWeight,
+    cs.lineHeight,
+    cs.letterSpacing,
+    cs.wordSpacing,
+    cs.tabSize,
+    cs.paddingLeft,
+    cs.paddingRight,
+  ].join("|");
+  if (key !== lnLayoutKey || lnHeights.size > LN_MEASURE_LIMIT * 4) {
+    lnHeights.clear();
+    lnLayoutKey = key;
   }
 
-  syncGutterScroll();
-  // rows get reused, so wipe the old highlight first
-  for (const r of gutterInner.querySelectorAll(".ln.active"))
-    r.classList.remove("active");
-  lnActive = -1;
+  const measure = n <= LN_MEASURE_LIMIT;
+  const missing = new Set();
+  if (!lnHeights.has("")) missing.add("");
+  if (measure) for (const l of lines) if (!lnHeights.has(l)) missing.add(l);
+  if (missing.size) {
+    syncMirror(cs);
+    measureLines(Array.from(missing));
+  }
+
+  const row = lnHeights.get("");
+  const tops = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++)
+    tops[i + 1] = tops[i] + (measure ? lnHeights.get(lines[i]) : row);
+  lnTops = tops;
+
+  lnFirst = lnLast = -1; // force the window to rebuild
+  renderWindow();
   updateActiveLine();
 }
 
+// index of the line that contains offset y
+function lineAt(y) {
+  let lo = 0,
+    hi = lnCount - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (lnTops[mid] <= y) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+function renderWindow() {
+  if (!lnOn) return;
+  const top = editor.scrollTop;
+  const first = Math.max(0, lineAt(top) - LN_OVERSCAN);
+  const last = Math.min(
+    lnCount - 1,
+    lineAt(top + editor.clientHeight) + LN_OVERSCAN
+  );
+  if (first !== lnFirst || last !== lnLast) {
+    const rows = gutterInner.children;
+    const count = last - first + 1;
+    if (rows.length < count) {
+      const frag = document.createDocumentFragment();
+      for (let i = rows.length; i < count; i++) {
+        const d = document.createElement("div");
+        d.className = "ln";
+        frag.appendChild(d);
+      }
+      gutterInner.appendChild(frag);
+    } else {
+      while (rows.length > count) gutterInner.lastChild.remove();
+    }
+    for (let k = 0; k < count; k++) {
+      const i = first + k;
+      const r = rows[k];
+      r.textContent = i + 1;
+      r.style.height = lnTops[i + 1] - lnTops[i] + "px";
+      r.classList.toggle("active", i === lnActive);
+    }
+    lnFirst = first;
+    lnLast = last;
+  }
+  gutterInner.style.transform = `translateY(${lnTops[first] - top}px)`;
+}
+
 function syncGutterScroll() {
-  if (lnOn) gutterInner.style.transform = `translateY(${-editor.scrollTop}px)`;
+  renderWindow();
 }
 
 function updateActiveLine() {
@@ -309,8 +382,10 @@ function updateActiveLine() {
     idx++;
   if (idx === lnActive) return;
   const rows = gutterInner.children;
-  if (rows[lnActive]) rows[lnActive].classList.remove("active");
-  if (rows[idx]) rows[idx].classList.add("active");
+  const prev = rows[lnActive - lnFirst];
+  if (lnActive >= lnFirst && prev) prev.classList.remove("active");
+  const next = rows[idx - lnFirst];
+  if (idx >= lnFirst && next) next.classList.add("active");
   lnActive = idx;
 }
 
@@ -333,8 +408,11 @@ editor.addEventListener("scroll", syncGutterScroll, { passive: true });
 if ("ResizeObserver" in window)
   new ResizeObserver(scheduleLines).observe(editor);
 else window.addEventListener("resize", scheduleLines);
-if (document.fonts && document.fonts.ready)
-  document.fonts.ready.then(scheduleLines);
+if (document.fonts) {
+  if (document.fonts.ready) document.fonts.ready.then(invalidateLineCache);
+  if (document.fonts.addEventListener)
+    document.fonts.addEventListener("loadingdone", invalidateLineCache);
+}
 
 let saveTimer;
 function afterChange() {
@@ -366,24 +444,32 @@ function scheduleSave() {
   }, 400);
 }
 
-const ODIA_LETTER = /(?=\p{L})[\u0B00-\u0B7F]/u;
+// whole-text regex passes instead of a per-character loop; same counts as before
+// odia code points that are letters (\p{L}): no vowel signs, virama or digits
+const ODIA_LETTERS =
+  /[\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71]/g;
+const SURROGATE_PAIR = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+const WORD_RUN = /[^\s\u0964\u0965]+/g;
+const HAS_ALNUM = /[\p{L}\p{N}]/u;
+const LINE_BREAK = /\r\n?|\n/g;
+const CONJUNCT = /\u0B4D\u200D?[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71]/g;
+
+function countMatches(re, v) {
+  re.lastIndex = 0;
+  let n = 0;
+  while (re.exec(v)) n++;
+  return n;
+}
 function textStats(v) {
-  let chars = 0,
-    letters = 0;
-  for (const c of v) {
-    chars++;
-    if (ODIA_LETTER.test(c)) letters++;
-  }
+  let words = 0;
+  WORD_RUN.lastIndex = 0;
+  for (let m; (m = WORD_RUN.exec(v)); ) if (HAS_ALNUM.test(m[0])) words++;
   return {
-    chars,
-    letters,
-    words: (v.match(/[^\s\u0964\u0965]+/g) || []).filter((w) =>
-      /[\p{L}\p{N}]/u.test(w)
-    ).length,
-    lines: v.split(/\r\n?|\n/).length,
-    conjuncts: (
-      v.match(/\u0B4D\u200D?[\u0B15-\u0B39\u0B5C\u0B5D\u0B5F\u0B71]/g) || []
-    ).length,
+    chars: v.length - countMatches(SURROGATE_PAIR, v), // code points, not UTF-16 units
+    letters: countMatches(ODIA_LETTERS, v),
+    words,
+    lines: countMatches(LINE_BREAK, v) + 1,
+    conjuncts: countMatches(CONJUNCT, v),
   };
 }
 function updateStats() {
@@ -394,11 +480,16 @@ function updateStats() {
       value.toLocaleString();
   refreshCompactStats();
 }
-// stats walk the whole text, so don't redo them on every single keystroke
+// stats walk the whole text, so don't redo them on every single keystroke;
+// big documents wait a little longer
+const STATS_LARGE = 100000;
 let statsTimer = null;
 function scheduleStats() {
   if (statsTimer) return;
-  statsTimer = setTimeout(updateStats, 120);
+  statsTimer = setTimeout(
+    updateStats,
+    editor.value.length > STATS_LARGE ? 400 : 120
+  );
 }
 editor.addEventListener("input", (e) => {
   rememberSel();

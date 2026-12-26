@@ -10,7 +10,7 @@
   .toast,
   .intro-hint,
   .focus-exit,
-  .update-notice,
+  .update-dialog,
   #editorWrap,
   #prefsDialog {
     display: none !important;

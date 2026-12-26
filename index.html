@@ -42,7 +42,7 @@
     <meta property="og:image:height" content="200" />
     <meta property="og:image:alt" content="Odia Keyboard - type ଓଡ଼ିଆ online" />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:creator" content="@srinibash_samal" />
 
     <meta
@@ -110,6 +110,13 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap"
     />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="icon"
+      href="assets/icon-192.png"
+      type="image/png"
+      sizes="192x192"
+    />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1112,20 +1119,38 @@
         </button>
       </div>
     </dialog>
-    <aside
-      id="updateNotice"
-      class="update-notice"
-      hidden
-      aria-label="Application update"
+    <dialog
+      id="updateDialog"
+      class="dialog update-dialog"
+      aria-labelledby="updateTitle"
+      aria-describedby="updateDesc"
     >
-      <strong>Update available</strong>
-      <p>A new version of Odia Keyboard is ready.</p>
-      <div>
-        <button type="button" class="chip" id="updateNow">Update now</button>
+      <img
+        class="update-logo"
+        src="assets/icon-192.png"
+        alt=""
+        width="56"
+        height="56"
+      />
+      <h2 id="updateTitle">Update available</h2>
+      <p id="updateDesc">
+        A new version of Odia Keyboard is ready. Your text is saved before the
+        app reloads.
+      </p>
+      <p id="updateVersion" class="update-version" hidden></p>
+      <div class="update-actions">
+        <button
+          type="button"
+          class="chip update-primary"
+          id="updateNow"
+          autofocus
+        >
+          Update now
+        </button>
         <button type="button" class="chip" id="updateLater">Later</button>
       </div>
-      <p id="updateStatus" role="status"></p>
-    </aside>
+      <p id="updateStatus" class="update-status" role="status"></p>
+    </dialog>
     <script src="scripts/phonetic.js" defer></script>
     <script src="scripts/formatter.js" defer></script>
     <script src="scripts/data.js" defer></script>

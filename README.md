@@ -11,7 +11,7 @@
 
 A browser-based **Unicode Odia text editor and virtual keyboard** with optional Roman-to-Odia phonetic typing (Odilish). Write, edit and export Odia text without configuring a system-level Odia keyboard.
 
-Built with plain HTML, CSS and vanilla JavaScript. No frameworks, package installation or build step required.
+Built with plain HTML, CSS and JavaScript. No frameworks, package installation or build step required.
 
 **Live demo:** <https://srinibashsamal.github.io/odia-keyboard/>
 
@@ -59,6 +59,7 @@ Preferences are saved in the browser and can be restored with **Reset preference
 - Side-by-side layout on wide screens, with the editor pinned and the keyboard scrolling separately.
 - Larger touch targets, collapsible statistics and a sticky key row on mobile.
 - Progressive Web App ([PWA](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/)) with offline support after the initial assets have been cached, on supported browsers.
+- Installable with regular and maskable icons; when a new version is deployed, a centred update prompt saves your text before reloading.
 
 ## Quick start
 
@@ -81,6 +82,16 @@ Open <http://localhost:8000> in your browser. Python is only an optional develop
 Service workers require a secure context (HTTPS or localhost). Opening the file directly does not enable full PWA functionality.
 
 The deploy workflow stamps the commit SHA (`APP_VERSION`, service worker cache name) and the deploy date (`BUILD_DATE`, in IST) into the files. Local runs show `v.dev` and no last-updated date.
+
+### Run the tests
+
+The phonetic engine and the formatter have no DOM dependencies, so they are tested with Node's built-in test runner (Node 18 or later, no packages to install):
+
+```bash
+node --test "tests/*.test.cjs"
+```
+
+The same command runs on GitHub Actions for every push to `main` and every pull request.
 
 ## Phonetic examples
 
@@ -151,7 +162,17 @@ odia-keyboard/
 │   ├── formatter.js      Rule-based Odia text formatter (no DOM, usable from Node)
 │   └── data.js           Character groups and conjunct tables
 ├── assets/
-│   └── favicon.svg       Application icon
+│   ├── favicon.svg               Application icon (SVG)
+│   ├── icon-192.png, icon-512.png
+│   │                             Install icons
+│   ├── icon-maskable-192.png, icon-maskable-512.png
+│   │                             Maskable install icons (Android adaptive shapes)
+│   ├── apple-touch-icon.png      Home-screen icon for iOS
+│   ├── og-image.png              Social preview image
+│   └── keyboard-light-ss.png, keyboard-dark-ss.png
+│                                 Screenshots shown in the install dialog
+├── tests/                Node unit tests for phonetic.js, formatter.js and data.js
+├── .github/workflows/    Deploy (static.yml) and test (tests.yml) workflows
 ├── manifest.json         PWA manifest
 └── sw.js                 Service worker and offline cache
 ```
@@ -160,7 +181,7 @@ odia-keyboard/
 
 Typing and transliteration are processed locally in the browser. No remote transliteration API or application backend is required. Autosave keeps text and preferences in browser-local storage; clearing site data may remove them. Export important documents to keep a separate copy.
 
-The application loads fonts from Google Fonts, fetches the last-updated date from the GitHub API (at most once a day), and the hosting provider may process normal website requests. Sharing text is a user-initiated action. Offline availability depends on browser support and successful caching; externally hosted fonts may not always be available offline.
+The application loads fonts from Google Fonts, and the hosting provider may process normal website requests. The version and last-updated date are written into the files at deploy time, so they also show offline. Sharing text is a user-initiated action. Offline availability depends on browser support and successful caching; externally hosted fonts may not always be available offline.
 
 ## Why I built this
 
@@ -170,7 +191,7 @@ That is what inspired me to build this keyboard. The idea is simple: make Odia t
 
 ## Contributing
 
-Suggestions, bug reports and contributions are welcome, especially those related to Odia Unicode, phonetic mappings, accessibility and mobile usability. Please include your browser, device and a reproducible example when reporting an issue. Keep changes compatible with the existing HTML, CSS and vanilla JavaScript architecture.
+Suggestions, bug reports and contributions are welcome, especially those related to Odia Unicode, phonetic mappings, accessibility and mobile usability. Please include your browser, device and a reproducible example when reporting an issue. Keep changes compatible with the existing HTML, CSS and JavaScript architecture.
 
 ## License
 

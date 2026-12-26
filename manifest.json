@@ -15,6 +15,46 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/keyboard-light-ss.png",
+      "sizes": "1336x792",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Odia Keyboard editor in light theme"
+    },
+    {
+      "src": "assets/keyboard-dark-ss.png",
+      "sizes": "1367x1003",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Odia Keyboard with the virtual keyboard in dark theme"
     }
   ]
 }

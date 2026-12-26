@@ -508,12 +508,7 @@ document.addEventListener("keydown", (e) => {
     setKbVisible(kbToggle.getAttribute("aria-expanded") !== "true");
     return;
   }
-  if (
-    e.key === "Escape" &&
-    !aboutDialog.open &&
-    !conjDialog.open &&
-    !$("#prefsDialog").open
-  ) {
+  if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
     if (e.target === editor && revertComposition()) {
       e.preventDefault();
       return;

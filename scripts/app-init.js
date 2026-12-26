@@ -475,13 +475,17 @@ window.addEventListener("online", updateNetworkStatus);
 window.addEventListener("offline", updateNetworkStatus);
 updateNetworkStatus();
 if ("serviceWorker" in navigator) {
-  let requestedUpdate = false;
-  const notice = $("#updateNotice"),
+  const updateDialog = $("#updateDialog"),
     status = $("#updateStatus"),
-    button = $("#updateNow");
+    button = $("#updateNow"),
+    versionLine = $("#updateVersion");
+  const UPDATE_CHECK_MS = 30 * 60 * 1000;
+  let requestedUpdate = false;
+
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!requestedUpdate) return;
     requestedUpdate = false;
+    // the text was saved before SKIP_WAITING; save once more in case it changed since
     if (store.set("text", editor.value)) location.reload();
     else {
       status.textContent =
@@ -489,46 +493,88 @@ if ("serviceWorker" in navigator) {
       button.disabled = false;
     }
   });
-  window.addEventListener("load", async () => {
+
+  function showWaitingVersion(worker) {
+    versionLine.hidden = true;
+    if (!worker || typeof MessageChannel === "undefined") return;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => {
+      const next = e.data && e.data.version;
+      if (!next || next === APP_VERSION) return;
+      versionLine.textContent = `v.${APP_VERSION} \u2192 v.${next}`;
+      versionLine.hidden = false;
+    };
     try {
-      const reg = await navigator.serviceWorker.register("./sw.js");
-      let dismissed = null;
-      const show = () => {
-        if (
-          reg.waiting &&
-          navigator.serviceWorker.controller &&
-          reg.waiting !== dismissed
-        ) {
-          notice.hidden = false;
-          button.disabled = false;
-          status.textContent = "";
-        }
-      };
-      const watch = (worker) => {
-        if (worker) worker.addEventListener("statechange", show);
-      };
-      watch(reg.installing);
-      show();
-      reg.addEventListener("updatefound", () => watch(reg.installing));
-      $("#updateLater").addEventListener("click", () => {
-        dismissed = reg.waiting;
-        notice.hidden = true;
-      });
-      button.addEventListener("click", () => {
-        if (!reg.waiting) {
-          notice.hidden = true;
-          return;
-        }
-        if (!store.set("text", editor.value)) {
-          status.textContent =
-            "Could not save your text. Copy or download it before updating.";
-          return;
-        }
-        requestedUpdate = true;
-        button.disabled = true;
-        status.textContent = "Updating...";
-        reg.waiting.postMessage({ type: "SKIP_WAITING" });
-      });
+      worker.postMessage({ type: "GET_VERSION" }, [channel.port2]);
     } catch {}
+  }
+
+  window.addEventListener("load", async () => {
+    let reg;
+    try {
+      reg = await navigator.serviceWorker.register("./sw.js");
+    } catch {
+      return;
+    }
+    if (!reg) return;
+    let dismissed = null;
+    let lastCheck = Date.now();
+
+    const show = () => {
+      if (
+        !reg.waiting ||
+        !navigator.serviceWorker.controller ||
+        reg.waiting === dismissed ||
+        updateDialog.open
+      )
+        return;
+      button.disabled = false;
+      status.textContent = "";
+      showWaitingVersion(reg.waiting);
+      openDialog(updateDialog);
+    };
+    const later = () => {
+      dismissed = reg.waiting;
+      if (updateDialog.open) updateDialog.close();
+    };
+    const watch = (worker) => {
+      if (worker) worker.addEventListener("statechange", show);
+    };
+
+    watch(reg.installing);
+    show();
+    reg.addEventListener("updatefound", () => watch(reg.installing));
+
+    $("#updateLater").addEventListener("click", later);
+    updateDialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      if (!requestedUpdate) later();
+    });
+    updateDialog.addEventListener("click", (e) => {
+      if (e.target === updateDialog && !requestedUpdate) later();
+    });
+
+    button.addEventListener("click", () => {
+      if (!reg.waiting) {
+        updateDialog.close();
+        return;
+      }
+      if (!store.set("text", editor.value)) {
+        status.textContent =
+          "Could not save your text. Copy or download it before updating.";
+        return;
+      }
+      requestedUpdate = true;
+      button.disabled = true;
+      status.textContent = "Updating\u2026";
+      reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !navigator.onLine) return;
+      if (Date.now() - lastCheck < UPDATE_CHECK_MS) return;
+      lastCheck = Date.now();
+      reg.update().catch(() => {});
+    });
   });
 }
