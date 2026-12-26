@@ -25,6 +25,16 @@ test("NFC: ଡ଼ (U+0B5C) is stored as ଡ + nukta, other text is composed", ()
   assert.equal(F.normalizeUnicode("କ୍ଷ"), "କ୍ଷ");
 });
 
+test("ba-phala: ୱ / ଵ after a halanta becomes ବ, a standalone ୱ is kept", () => {
+  assert.equal(F.formatBaPhala("ସ୍ୱାଗତ"), "ସ୍ବାଗତ");
+  assert.equal(F.formatBaPhala("ଦ୍ୱନ୍ଦ୍ୱ"), "ଦ୍ବନ୍ଦ୍ବ");
+  assert.equal(F.formatBaPhala("ଉଜ୍ଜ୍ୱଳ ତତ୍ତ୍ୱ"), "ଉଜ୍ଜ୍ବଳ ତତ୍ତ୍ବ");
+  assert.equal(F.formatBaPhala("ସ୍ଵର"), "ସ୍ବର"); // U+0B35
+  assert.equal(F.formatBaPhala("ୱେବସାଇଟ ଵ"), "ୱେବସାଇଟ ଵ");
+  assert.equal(fmt("ସ୍ୱର ଓ ୱେବସାଇଟ"), "ସ୍ବର ଓ ୱେବସାଇଟ");
+  assert.equal(fmt("ସ୍ୱର", { formatBaPhala: false }), "ସ୍ୱର");
+});
+
 test("ଡ/ଢ → ଡ଼/ଢ଼ after the first letter, with the documented skips", () => {
   assert.equal(F.formatOdiaCharacters("ପଡିଲା"), "ପଡ଼ିଲା");
   assert.equal(F.formatOdiaCharacters("ଡାକ୍ତର"), "ଡାକ୍ତର"); // word-initial
@@ -97,6 +107,7 @@ test("each rule can be switched off through its option", () => {
   assert.equal(fmt("( କ )", { formatBrackets: false }), "( କ )");
   assert.equal(fmt("“ ମୁଁ ”", { formatQuotes: false }), "“ ମୁଁ ”");
   assert.equal(fmt("\u0B5C", { normalizeUnicode: false }), "\u0B5C");
+  assert.equal(fmt("ସ୍ୱ", { formatBaPhala: false }), "ସ୍ୱ");
 });
 
 test("protected spans: URLs, e-mails, inline and fenced code are not changed", () => {
@@ -108,6 +119,8 @@ test("protected spans: URLs, e-mails, inline and fenced code are not changed", (
   assert.equal(fmt("www.example.com/ଡ"), "www.example.com/ଡ");
   // a URL in brackets keeps the closing bracket outside the span
   assert.equal(fmt("ଲିଙ୍କ (https://x.org/a)"), "ଲିଙ୍କ (https://x.org/a)");
+  // code keeps its ୱ-phala
+  assert.equal(fmt("`ସ୍ୱ` ସ୍ୱ"), "`ସ୍ୱ` ସ୍ବ");
 });
 
 test("formatting is idempotent: format(format(t)) === format(t)", () => {
@@ -116,6 +129,7 @@ test("formatting is idempotent: format(format(t)) === format(t)", () => {
     '“ ମୁଁ ”କହିଲି "  ହେଲୋ "ଆମେ ପଡିଲା , ଦଂଡ',
     "ଦେଖ https://example.com/a,b.ତା ପରେ `x  ,y` ॥୧॥",
     "  indent  ,  text\r\nlast line ; ok",
+    "ସ୍ୱାଗତ ଦ୍ୱନ୍ଦ୍ୱ ୱେବସାଇଟ",
   ];
   for (const t of samples) {
     const once = fmt(t);
@@ -136,6 +150,7 @@ test("public registry: rule ids line up with DEFAULT_OPTIONS", () => {
     F.RULES.map((r) => r.id),
     [
       "normalizeUnicode",
+      "formatBaPhala",
       "formatOdiaCharacters",
       "normalizeWhitespace",
       "joinCaseEndings",

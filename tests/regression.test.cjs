@@ -16,6 +16,8 @@ const { GROUPS, CONJUNCTS } = new Function(
 
 const YA = "\u0B2F"; // ଯ
 const YA_PHALA = "\u0B5F"; // ୟ
+// ୱ or ଵ right after a halanta: a phala that should have been written with ବ
+const WA_PHALA = /\u0B4D[\u0B71\u0B35]/;
 
 function conjunctEntries() {
   const out = [];
@@ -67,6 +69,14 @@ test("phonetic output survives the formatter's NFC rule unchanged", () => {
     }
 });
 
+test("phonetic output needs no ba-phala fix from the formatter", () => {
+  for (const s of P.schemes)
+    for (const word of ["swaagata", "dwandwa", "tattwa", "sva", "Urdhwa"]) {
+      const out = P.convert(word, s.id);
+      assert.equal(F.formatBaPhala(out), out, `${s.id} ${word}`);
+    }
+});
+
 test("conjunct reference: parts join into the result", () => {
   const entries = conjunctEntries();
   assert.ok(entries.length > 50, "tables parsed");
@@ -84,6 +94,20 @@ test("conjunct reference: every example word contains its conjunct", () => {
     if (examples.startsWith("(")) continue; // a note, not example words
     for (const word of examples.split(/,\s*/))
       assert.ok(word.includes(result), `${line} -> ${word}`);
+  }
+});
+
+test("ba-phala is written with ବ everywhere in the keyboard and reference data", () => {
+  for (const g of GROUPS) {
+    assert.ok(!WA_PHALA.test(g.or), g.or);
+    for (const k of g.keys) assert.ok(!WA_PHALA.test(k.ch), k.ch);
+  }
+  for (const t of CONJUNCTS) {
+    assert.ok(!WA_PHALA.test(t.or), t.or);
+    for (const line of t.data.trim().split("\n")) {
+      assert.ok(!WA_PHALA.test(line), line);
+      assert.ok(!/ \+ [\u0B71\u0B35]( |$)/.test(line), line);
+    }
   }
 });
 

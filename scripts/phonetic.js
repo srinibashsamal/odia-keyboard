@@ -120,7 +120,10 @@
         next = units[i + 1];
       if (u.t === "C") {
         let v = u.v;
-        if (u.r === "y" && prev && prev.t === "C") v = "ୟ"; // ya-phala
+        if (prev && prev.t === "C") {
+          if (u.r === "y") v = "ୟ"; // ya-phala
+          else if (v === "ୱ" || v === "ଵ") v = "ବ"; // ba-phala is always written with ବ
+        }
         out += v;
         if (next && next.t === "C") out += HALANTA;
       } else if (u.t === "V") {

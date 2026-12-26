@@ -39,7 +39,9 @@ self.addEventListener("message", (event) => {
   if (type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
   // the page asks a waiting worker which build it carries, for the update dialog
   else if (type === "GET_VERSION" && event.ports[0])
-    event.ports[0].postMessage({ version: CACHE.replace("odia-keyboard-", "") });
+    event.ports[0].postMessage({
+      version: CACHE.replace("odia-keyboard-", ""),
+    });
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(

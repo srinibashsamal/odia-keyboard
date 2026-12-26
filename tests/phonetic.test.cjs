@@ -73,6 +73,22 @@ test("ya-phala: y after a consonant becomes ୟ, otherwise ଯ", () =>
     assert.equal(P.convert("Ya", s), "ୟ");
   }));
 
+test("ba-phala: w / v / V after a consonant is always written with ବ", () => {
+  both((s) => {
+    assert.equal(P.convert("swaagata", s), "ସ୍ବାଗତ");
+    assert.equal(P.convert("dwa", s), "ଦ୍ବ");
+    assert.equal(P.convert("tattwa", s), "ତତ୍ତ୍ବ");
+    assert.equal(P.convert("sVa", s), "ସ୍ବ");
+    // not after a consonant: the letter itself is kept
+    assert.equal(P.convert("wa", s), "ୱ");
+    assert.equal(P.convert("Va", s), "ଵ");
+  });
+  assert.equal(P.convert("sva", "itrans"), "ସ୍ବ");
+  assert.equal(P.convert("sva", "odia"), "ସ୍ବ");
+  for (const s of ["itrans", "odia"])
+    assert.ok(!/\u0B4D[\u0B71\u0B35]/.test(P.convert("swadwatwa", s)), s);
+});
+
 test("vowels: independent at the start, matra after a consonant", () =>
   both((s) => {
     assert.equal(P.convert("a", s), "ଅ");

@@ -25,7 +25,7 @@ Built with plain HTML, CSS and JavaScript. No frameworks, package installation o
 - Line numbers, undo/redo, text statistics, local autosave and focus mode.
 - Import and export `.txt` files, copy, cut, paste, print and share (where supported).
 - Light, dark and system themes.
-- Rule-based text formatter (toolbar Format button): cleans spacing around punctuation, brackets and quotes, normalizes Unicode (NFC), joins case endings typed as separate words (ରାମ ଙ୍କର → ରାମଙ୍କର, ଗାଈ ର → ଗାଈର) and optionally writes medial ଡ / ଢ as ଡ଼ / ଢ଼. URLs, e-mail addresses and code in backticks are left untouched.
+- Rule-based text formatter (toolbar Format button): cleans spacing around punctuation, brackets and quotes, normalizes Unicode (NFC), writes every ba-phala with ବ (ସ୍ୱ → ସ୍ବ; a standalone ୱ is kept), joins case endings typed as separate words (ରାମ ଙ୍କର → ରାମଙ୍କର, ଗାଈ ର → ଗାଈର) and optionally writes medial ଡ / ଢ as ଡ଼ / ଢ଼. URLs, e-mail addresses and code in backticks are left untouched.
 
 ### Preferences
 
@@ -104,7 +104,7 @@ Enable phonetic mode using the toolbar or <kbd>Alt</kbd> + <kbd>P</kbd>. Most ma
 | `oRiaa`    | ଓଡ଼ିଆ  |
 | `aNGgaara` | ଅଙ୍ଗାର |
 | `bhaaShaa` | ଭାଷା   |
-| `swaagat`  | ସ୍ୱାଗତ |
+| `swaagat`  | ସ୍ବାଗତ |
 | `Ajnaa`    | ଆଜ୍ଞା  |
 | `sakaaLa`  | ସକାଳ   |
 | `kRRiShNa` | କୃଷ୍ଣ  |
@@ -122,7 +122,7 @@ Enable phonetic mode using the toolbar or <kbd>Alt</kbd> + <kbd>P</kbd>. Most ma
 | ଷ                  | `Sh`, `S`      | `Sh`, `S`, `shh` |
 | ଂ (anusvara)       | `M`            | `M`, `.n`        |
 
-Mappings are case-sensitive. Refer to the in-app phonetic guide for the full list for each scheme.
+A ୱ or ଵ after a consonant is always written as ba-phala with ବ (`sw` → ସ୍ବ), in both schemes. Mappings are case-sensitive. Refer to the in-app phonetic guide for the full list for each scheme.
 
 ## Keyboard shortcuts
 

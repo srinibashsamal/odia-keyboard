@@ -146,6 +146,15 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 1b. ba-phala: a phala is always written with ବ, never ୱ or ଵ
+  // ---------------------------------------------------------------------------
+  // only right after the halanta, so a standalone ୱ (ୱେବସାଇଟ) is left alone
+  const WA_PHALA = /\u0B4D[\u0B71\u0B35]/g;
+  function ruleBaPhala(text) {
+    return text.replace(WA_PHALA, VIRAMA + "\u0B2C");
+  }
+
+  // ---------------------------------------------------------------------------
   // 2. whitespace
   // ---------------------------------------------------------------------------
   // leading indentation is kept, inner runs of spaces become one space,
@@ -473,6 +482,13 @@
       unprotected: true,
     },
     {
+      id: "formatBaPhala",
+      label: "ୱ-ଫଳା → ବ-ଫଳା",
+      description:
+        "ସ୍ୱ → ସ୍ବ, ଦ୍ୱ → ଦ୍ବ (also ଵ). A standalone ୱ, as in ୱେବସାଇଟ, is not changed.",
+      run: ruleBaPhala,
+    },
+    {
       id: "formatOdiaCharacters",
       label: "ଡ → ଡ଼ and ଢ → ଢ଼ after the first letter",
       description:
@@ -518,6 +534,7 @@
 
   const DEFAULT_OPTIONS = Object.freeze({
     normalizeUnicode: true,
+    formatBaPhala: true,
     formatOdiaCharacters: true,
     normalizeWhitespace: true,
     formatPunctuation: true,
@@ -545,6 +562,7 @@
 
   const rule = (id) => standalone(RULES.find((r) => r.id === id));
   const normalizeUnicode = rule("normalizeUnicode");
+  const formatBaPhala = rule("formatBaPhala");
   const formatOdiaCharacters = rule("formatOdiaCharacters");
   const normalizeWhitespace = rule("normalizeWhitespace");
   const formatBrackets = rule("formatBrackets");
@@ -577,6 +595,7 @@
   const api = {
     formatOdiaText,
     normalizeUnicode,
+    formatBaPhala,
     normalizeWhitespace,
     formatPunctuation,
     formatBrackets,
